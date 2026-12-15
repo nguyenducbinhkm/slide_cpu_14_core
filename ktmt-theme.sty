@@ -1,0 +1,253 @@
+% ktmt-theme.sty -- theme Beamer dùng chung cho 4 phần thuyết trình
+% Đề tài: Mô phỏng và đánh giá hiệu năng CPU 14 lõi (MIPS32 + Verilog)
+%
+% Biên dịch bằng XeLaTeX (khuyến nghị) hoặc LuaLaTeX.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ktmt-theme}[2026/12/12 KTMT CPU 14 core slide theme]
+
+% ---------------------------------------------------------------- phông chữ
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage[T5]{fontenc}
+  \RequirePackage[vietnamese]{babel}
+\else
+  \RequirePackage{fontspec}
+  % Fira Sans and Noto Sans Mono provide Vietnamese glyph coverage.
+  \IfFontExistsTF{FiraSans-Regular.otf}{%
+    \setsansfont{FiraSans}[%
+      Extension = .otf,%
+      UprightFont = *-Regular,%
+      BoldFont = *-SemiBold,%
+      ItalicFont = *-Italic,%
+      BoldItalicFont = *-SemiBoldItalic]%
+  }{}
+  \setmonofont{Noto Sans Mono}
+  \RequirePackage[vietnamese]{babel}
+\fi
+
+% ---------------------------------------------------------------- gói
+\RequirePackage{array}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{pifont}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric,decorations.pathreplacing}
+\RequirePackage[most]{tcolorbox}
+
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.75cm,text margin right=0.75cm}
+
+% ---------------------------------------------------------------- màu
+\definecolor{ink}{HTML}{17211E}
+\definecolor{muted}{HTML}{5B6A65}
+\definecolor{line}{HTML}{D2DCD8}
+\definecolor{panel}{HTML}{F3F7F5}
+\definecolor{accent}{HTML}{0F7A5C}      % xanh mạch in
+\definecolor{accentsoft}{HTML}{DFF1EA}
+\definecolor{accentdark}{HTML}{0B5641}
+\definecolor{signal}{HTML}{B25E09}      % hổ phách: tín hiệu, cạnh clock
+\definecolor{signalsoft}{HTML}{FBEEDC}
+\definecolor{bad}{HTML}{B3261E}
+\definecolor{badsoft}{HTML}{FBE3E1}
+\definecolor{sky}{HTML}{1F6FA8}         % đường lệnh (instruction path)
+\definecolor{skysoft}{HTML}{E1EEF8}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{alerted text}{fg=signal}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{ktmtframetitle}{fg=white,bg=accent}
+\setbeamercolor{footline}{fg=muted,bg=white}
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamercolor{itemize subitem}{fg=muted}
+\setbeamercolor{enumerate item}{fg=accent}
+
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\scriptsize,series=\bfseries}
+\setbeamerfont{footline}{size=\tiny}
+\setbeamerfont{itemize/enumerate body}{size=\normalsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\small}
+
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\color{accent}\rule{0.5em}{0.5em}}}
+\setbeamertemplate{itemize subitem}{\color{muted}--}
+\setbeamertemplate{enumerate item}{\color{accent}\bfseries\insertenumlabel.}
+
+% ---------------------------------------------------------------- thông tin chung
+\newcommand{\ktmtcourse}{Kiến trúc máy tính}
+\newcommand{\ktmtproject}{Mô phỏng và đánh giá hiệu năng CPU 14 lõi (MIPS32 + Verilog)}
+\newcommand{\ktmtpart}{}            % ví dụ: Phần 1 / 4
+\newcommand{\setpart}[1]{\renewcommand{\ktmtpart}{#1}}
+
+% ---------------------------------------------------------------- tiêu đề khung
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \hbox to \paperwidth{%
+    \hskip-0.75cm
+    \begin{beamercolorbox}[wd=\paperwidth,leftskip=0.75cm,rightskip=0.75cm,sep=0pt,rounded=true,shadow=false]{ktmtframetitle}%
+      \vskip0.08cm
+      {\usebeamerfont{frametitle}\usebeamercolor[fg]{ktmtframetitle}\insertframetitle\par}%
+    \end{beamercolorbox}%
+    \hss
+  }%
+  \vskip0.15cm
+}
+
+% ---------------------------------------------------------------- chân trang
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.55cm,dp=0.28cm,leftskip=0.75cm,rightskip=0.75cm]{footline}%
+    \usebeamerfont{footline}%
+    \insertshorttitle\hfill\insertshortauthor\hspace{1.2em}%
+    {\color{accent}\bfseries\insertframenumber}\,/\,\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+% ---------------------------------------------------------------- trang tiêu đề
+% 14 ô lõi (2 x 7) làm hình nhận diện của đề tài
+\newcommand{\coregrid}[1][0.55]{%
+  \begin{tikzpicture}[x=#1cm,y=#1cm]
+    \foreach \r in {0,1} {
+      \foreach \c in {0,...,6} {
+        \pgfmathtruncatemacro{\id}{\r*7+\c}
+        \draw[accent,line width=0.6pt,fill=white,rounded corners=1.2pt]
+          (\c*1.25,-\r*1.25) rectangle ++(1,1);
+        \node[font=\tiny\bfseries,text=accent] at (\c*1.25+0.5,-\r*1.25+0.5) {\id};
+      }
+    }
+    \draw[signal,line width=1.4pt] (-0.15,-1.55) -- (8.65,-1.55);
+    \node[font=\tiny,text=signal,anchor=north] at (4.25,-1.62) {shared bus};
+  \end{tikzpicture}%
+}
+
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[accent] (current page.north west) rectangle ([xshift=0.32cm]current page.south west);
+    \fill[panel] ([xshift=0.32cm]current page.north west) rectangle ([xshift=0.32cm,yshift=-1.1cm]current page.north east);
+    \node[anchor=west,font=\small\bfseries,text=accent] at ([xshift=1.1cm,yshift=-0.55cm]current page.north west)
+      {\MakeUppercase{\ktmtcourse}\quad\textcolor{muted}{\textperiodcentered\quad \ktmtpart}};
+    \node[anchor=south east] at ([xshift=-0.9cm,yshift=1.15cm]current page.south east) {\coregrid[0.42]};
+  \end{tikzpicture}%
+  \vskip1.5cm
+  {\color{muted}\small\ktmtproject\par}
+  \vskip0.25cm
+  {\fontsize{26}{30}\selectfont\bfseries\color{ink}\inserttitle\par}
+  \vskip0.25cm
+  {\large\color{accentdark}\insertsubtitle\par}
+  \vskip0.9cm
+  {\normalsize\bfseries\color{ink}Người trình bày: \insertauthor\par}
+  \vskip0.12cm
+  {\small\color{muted}\insertinstitute\par}
+  \vskip0.12cm
+  {\small\color{muted}\insertdate\par}
+}
+
+% ---------------------------------------------------------------- trang mở phần
+\newcommand{\partlabel}{}
+\newcommand{\sectionlabel}[1]{\renewcommand{\partlabel}{#1}}
+\newcommand{\ktmtsubsectiontocframe}{%
+  \begin{frame}[t]{Mục lục}
+    \setbeamertemplate{section in toc}{\leavevmode\Large\bfseries\inserttocsection\par\vskip0.15cm}
+    \setbeamertemplate{subsection in toc}{\leavevmode\leftskip=1.5em\color{accent}\textbullet\hspace{0.5em}\textbf{\color{accentdark}\inserttocsubsection}\par}
+    \setbeamertemplate{subsection in toc shaded}{\leavevmode\leftskip=1.5em\color{muted}\textbullet\hspace{0.5em}\inserttocsubsection\par}
+    \tableofcontents[currentsection,currentsubsection,sectionstyle=show/hide,subsectionstyle=show/shaded/hide]
+  \end{frame}%
+}
+\AtBeginSubsection[]{%
+  \ifnum\c@section=1\relax
+    \ktmtsubsectiontocframe
+  \else\ifnum\c@section=4\relax
+    \ktmtsubsectiontocframe
+  \fi\fi
+}
+\setbeamertemplate{section in toc}{\leavevmode\inserttocsection\par\vskip2pt}
+\setbeamercolor{section in toc}{fg=ink}
+\setbeamercolor{section in toc shaded}{fg=muted!70}
+
+% ---------------------------------------------------------------- hộp nội dung
+% Thông điệp chính của slide
+\newtcolorbox{keybox}{enhanced,colback=accentsoft,colframe=accentsoft,
+  borderline west={3pt}{0pt}{accent},arc=2pt,boxrule=0pt,
+  left=9pt,right=8pt,top=5pt,bottom=5pt,fontupper=\normalsize}
+\newcommand{\keymsg}[1]{\begin{keybox}#1\end{keybox}}
+
+% Ghi chú / cảnh báo
+\newtcolorbox{notebox}{enhanced,colback=signalsoft,colframe=signalsoft,
+  borderline west={3pt}{0pt}{signal},arc=2pt,boxrule=0pt,
+  left=9pt,right=8pt,top=4pt,bottom=4pt,fontupper=\small}
+\newcommand{\notemsg}[1]{\begin{notebox}#1\end{notebox}}
+
+% Thẻ có tiêu đề nhỏ
+\newtcolorbox{card}[2][]{enhanced,colback=white,colframe=line,boxrule=0.6pt,arc=3pt,
+  left=7pt,right=7pt,top=3pt,bottom=5pt,toptitle=2pt,bottomtitle=1pt,
+  title={#2},coltitle=accent,colbacktitle=white,fonttitle=\small\bfseries,
+  titlerule=0pt,fontupper=\small,#1}
+
+% Số liệu lớn
+\newcommand{\bignum}[2]{%
+  \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,boxrule=0pt,
+    left=6pt,right=6pt,top=6pt,bottom=6pt,halign=center]
+    {\fontsize{22}{24}\selectfont\bfseries\color{accent}#1\par}
+    \vskip2pt{\small\color{muted}#2\par}
+  \end{tcolorbox}}
+
+% ---------------------------------------------------------------- tiện ích chữ
+\newcommand{\sig}[1]{\texttt{\detokenize{#1}}}          % tên tín hiệu/lệnh, cho phép _ và $
+\newcommand{\yes}{\textcolor{accent}{\ding{51}}}
+\newcommand{\no}{\textcolor{bad}{\ding{55}}}
+\newcommand{\muted}[1]{\textcolor{muted}{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\hd}[1]{\textbf{\color{accentdark}#1}}       % đầu cột bảng
+\renewcommand{\arraystretch}{1.22}
+
+% ---------------------------------------------------------------- TikZ styles
+\tikzset{
+  blk/.style={draw=line,line width=0.7pt,fill=white,rounded corners=2pt,
+    align=center,font=\footnotesize,inner sep=4pt},
+  blkacc/.style={blk,draw=accent,fill=accentsoft,line width=0.9pt},
+  blksig/.style={blk,draw=signal,fill=signalsoft,line width=0.9pt},
+  blksky/.style={blk,draw=sky,fill=skysoft,line width=0.9pt},
+  blkmut/.style={blk,draw=line,fill=panel,text=muted},
+  zone/.style={draw=line,dashed,line width=0.7pt,rounded corners=4pt},
+  arr/.style={-{Stealth[length=5pt,width=4pt]},line width=0.8pt,color=muted},
+  arracc/.style={arr,color=accent},
+  arrsig/.style={arr,color=signal},
+  arrsky/.style={arr,color=sky},
+  lab/.style={font=\scriptsize,text=muted,align=center},
+  stage/.style={draw=line,line width=0.8pt,fill=white,rounded corners=3pt,
+    minimum width=2.25cm,minimum height=1.05cm,align=center,font=\small\bfseries},
+  stagehl/.style={stage,draw=accent,fill=accentsoft,line width=1.3pt,text=accentdark},
+  preg/.style={fill=line,minimum width=0.16cm,minimum height=1.35cm,inner sep=0pt},
+}
+
+% Sơ đồ pipeline 5 tầng; #1 = tầng được tô sáng (0 = không tô), #2 = tỉ lệ
+\newcommand{\pipeline}[2][1]{%
+  \begin{tikzpicture}[scale=#1,transform shape]
+    \foreach \name/\desc [count=\i] in {IF/Lấy lệnh,ID/Giải mã,EX/Thực thi,MEM/Bộ nhớ,WB/Ghi lại} {
+      \ifnum\i=#2\relax
+        \node[stagehl] (s\i) at (\i*2.85,0) {\name\\[-1pt]{\scriptsize\mdseries\desc}};
+      \else
+        \node[stage] (s\i) at (\i*2.85,0) {\name\\[-1pt]{\scriptsize\mdseries\desc}};
+      \fi
+    }
+    \foreach \i in {1,...,4} {
+      \pgfmathtruncatemacro{\j}{\i+1}
+      \node[preg] (r\i) at ($(s\i)!0.5!(s\j)$) {};
+      \draw[arr] (s\i.east) -- (r\i.west);
+      \draw[arr] (r\i.east) -- (s\j.west);
+    }
+    \node[lab,below=1pt of r1] {IF/ID};
+    \node[lab,below=1pt of r2] {ID/EX};
+    \node[lab,below=1pt of r3] {EX/MEM};
+    \node[lab,below=1pt of r4] {MEM/WB};
+  \end{tikzpicture}%
+}
+
+% Ô trong giản đồ chu kỳ
+\newcommand{\cs}[1]{\cellcolor{accentsoft}\textbf{#1}}     % tầng bình thường
+\newcommand{\cst}[1]{\cellcolor{badsoft}\textbf{\color{bad}#1}} % bị giữ / stall
+\newcommand{\csx}[1]{\cellcolor{panel}\color{muted}#1}     % bubble / flush
+\newcommand{\csw}[1]{\cellcolor{signalsoft}\textbf{#1}}    % chờ bus
+
+\endinput

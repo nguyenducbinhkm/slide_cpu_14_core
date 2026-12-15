@@ -1,0 +1,124 @@
+% !TeX program = xelatex
+\documentclass[aspectratio=169,11pt,xcolor={table}]{beamer}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+\else
+  \usepackage{fontspec}
+  \setsansfont{Latin Modern Sans}
+  \setmainfont{Latin Modern Roman}
+  \setmonofont{Latin Modern Mono}
+\fi
+\usepackage{ktmt-theme}
+\usepackage{tikz}
+\usepackage{multicol}
+\usepackage{wrapfig}
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}[numbered]
+\vfuzz=200pt
+\renewcommand{\figurename}{Hình}  
+\newcommand{\ent}[1]{\textcolor{entcolor}{\textbf{#1}}}
+\newcommand{\attr}[1]{\textcolor{attcolor}{\textsl{#1}}}
+\newcommand{\pk}[1]{\textcolor{attcolor}{\underline{\textsl{#1}}}}  % một gạch
+\newcommand{\fk}[1]{\textcolor{attcolor}{\underline{\underline{\textsl{#1}}}}} % hai gạch
+\newcommand{\rel}[1]{\textcolor{relcolor}{\textsl{#1}}}
+\newcommand{\quant}[1]{\textcolor{numcolor}{\textbf{#1}}}
+\definecolor{entcolor}{RGB}{220,20,60}   % đỏ cho bảng
+\definecolor{attcolor}{RGB}{34,139,34}   % xanh lá cho thuộc tính (có thể đổi thành blue)
+\definecolor{relcolor}{RGB}{128,0,128}   % tím cho động từ quan hệ
+\definecolor{numcolor}{RGB}{30,144,255}  
+\definecolor{keywordblue}{RGB}{0, 0, 255}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{fontawesome5}
+\usepackage{listings}
+\usepackage[normalem]{ulem}
+\usepackage{caption}
+\usepackage{float}
+\providecommand{\FloatBarrier}{}
+\graphicspath{{./}{uploads/}{prism-uploads/}}
+\lstset{
+  language=SQL,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{keywordblue}\bfseries, % Màu xanh dương + in đậm cho từ khóa
+  stringstyle=\color{red},                   % Màu đỏ cho chuỗi (như 'USA')
+  commentstyle=\color{gray},
+  numbers=left,                              % Hiện số dòng bên trái
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=10pt,
+  backgroundcolor=\color{gray!20},            % Màu nền xám nhạt
+  frame=single,                              % Khung bao quanh code
+  framerule=0.5pt,
+  rulecolor=\color{black!70},
+  breaklines=true,                           % Tự động xuống dòng nếu code dài
+  showstringspaces=false,
+  tabsize=2
+}
+\title[CPU 14 Core]
+{Mô Phỏng Và Đánh Giá Hiệu Năng CPU 14 Core}
+\subtitle{Chủ đề: Hệ thống thông tin quản lí }
+
+\author[Nhóm 6]
+{\large Nhóm 6 - Kiến Trúc Máy Tính}
+
+\institute[FaMI - HUST]
+{
+\large GVHD: TS Nguyễn Đình Hân
+}
+
+\date[\today] 
+{}
+
+\IfFileExists{fami.png}{
+  \logo{}
+  \titlegraphic{\makebox[\textwidth][r]{\includegraphics[height=0.6cm]{fami.png}}}
+}{
+  \logo{}
+}
+
+\setbeamertemplate{sidebar right}{}
+\setbeamercolor{ktmtframetitle}{fg=white,bg=accent}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \hbox to \paperwidth{%
+    \hskip-0.75cm
+    \begin{beamercolorbox}[wd=\paperwidth,leftskip=0.75cm,rightskip=0.75cm,sep=0pt,rounded=true,shadow=false]{ktmtframetitle}%
+      \vskip0.08cm
+      {\usebeamerfont{frametitle}\usebeamercolor[fg]{ktmtframetitle}\insertframetitle\par}%
+    \end{beamercolorbox}%
+    \hss
+  }%
+  \vskip0.15cm
+}
+
+\begin{document}
+
+\frame{\titlepage}
+\begin{frame}{Thành viên trong nhóm}
+    \begin{enumerate}
+        \item Nguyễn Đức Bình - 202418852
+        \item Nguyễn Đức Sáng - 202418979
+        \item Nguyễn Đức Mạnh
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Mục lục chung}
+  \small
+  \tableofcontents[hideallsubsections,sectionstyle=show]
+\end{frame}
+
+
+
+\input{task1.tex}
+\input{task2.tex}
+\input{task3.tex}
+\input{task4.tex}
+
+
+\end{document}
