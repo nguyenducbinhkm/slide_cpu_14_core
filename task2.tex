@@ -1,4 +1,690 @@
-% Nội dung Phần 2 sẽ được bổ sung tại đây.
+% Nội dung Phần 2, được chèn trong slide.tex.
+
+% Thanh định vị 5 khối của Phần 2; #1 = tỉ lệ, #2 = khối tô sáng (0 = không tô)
+% 1: ROM riêng | 2: Shared RAM | 3: Arbiter/Mux | 4: bus_ctrl | 5: Demux/Hook
+\newcommand{\icstrip}[2][1]{%
+  \begin{tikzpicture}[scale=#1,transform shape]
+    \foreach \name/\desc [count=\i] in {%
+      {ROM riêng}/{Đường lệnh},%
+      {Shared RAM}/{Dữ liệu chung},%
+      {Arbiter/Mux}/{Phân xử 14 cổng},%
+      {bus\_ctrl}/{FSM 1-tx},%
+      {Demux/Hook}/{Phản hồi \& LL/SC}%
+    } {
+      \ifnum\i=#2\relax
+        \node[stagehl,minimum width=2.45cm] (m\i) at (\i*2.95,0) {\name\\[-1pt]{\scriptsize\mdseries\desc}};
+      \else
+        \node[stage,minimum width=2.45cm] (m\i) at (\i*2.95,0) {\name\\[-1pt]{\scriptsize\mdseries\desc}};
+      \fi
+    }
+    \foreach \i in {1,...,4} {
+      \pgfmathtruncatemacro{\j}{\i+1}
+      \draw[arr] (m\i.east) -- (m\j.west);
+    }
+  \end{tikzpicture}%
+}
+
+% =====================================================================
 \setpart{Phần 2 / 4}
 \sectionlabel{Phần 2}
 \section{PHẦN 2 -- Memory và interconnect}
+\subsection{Mục tiêu, phạm vi và quyết định thiết kế}
+% =====================================================================
+
+% 1 --------------------------------------------------------------------
+\begin{frame}{Thông điệp chính của Phần 2}
+  \keymsg{Phần 2 xây dựng \textbf{hạ tầng bộ nhớ và trục kết nối 14 cổng}: mỗi lõi có một Instruction ROM riêng không tranh chấp, và cả 14 lõi dùng chung một Shared Data RAM qua một bus công bằng, không mất hay lặp giao dịch.}
+  \vskip0.28cm
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.92,transform shape]
+    \node[blk,minimum width=2.45cm,minimum height=2.85cm,align=center] (cores) at (0,0)
+      {\textbf{14 Core}\\\textbf{MIPS32}\\[3pt]{\scriptsize (Phần 1)}\\[2pt]{\tiny \sig{core_id = 0..13}}};
+    \node[blksky,minimum width=3.1cm,minimum height=1.05cm,align=center] (rom) at (5.75,1.05)
+      {\textbf{14\texttimes\ Instruction ROM}\\{\scriptsize Đọc tổ hợp, 0 chờ}};
+    \node[blkacc,minimum width=3.1cm,minimum height=1.45cm,align=center] (ic) at (5.75,-0.9)
+      {\textbf{Interconnect 14 cổng}\\{\scriptsize Arbiter + Mux + Bus Ctrl}\\{\scriptsize + Demux}};
+    \node[blk,draw=ink,line width=0.9pt,minimum width=2.8cm,minimum height=1.0cm,align=center] (ram) at (11.55,-0.32)
+      {\textbf{Shared Data RAM}\\{\scriptsize 4096 word (16 KiB)}};
+    \node[blkmut,draw=signal!60,minimum width=2.8cm,minimum height=0.95cm,align=center] (llsc) at (11.55,-1.55)
+      {\textbf{LL/SC Controller}\\{\scriptsize (Phần 3)}};
+
+    \draw[arrsky,<->] ([yshift=1.05cm]cores.east) -- (rom.west)
+      node[midway,above,lab,align=center] {\tiny \sig{imem_addr}\\[-1pt]\tiny \sig{imem_data}};
+    \draw[arrsig,<->] ([yshift=-0.9cm]cores.east) -- (ic.west)
+      node[midway,below,lab,align=center] {\tiny 14 kênh\\[-1pt]\tiny \sig{req_* / rsp_*}};
+    \draw[arrsig,<->] ([yshift=0.45cm]ic.east) -- ([yshift=-0.13cm]ram.west)
+      node[midway,above,lab] {\tiny Đọc / Ghi};
+    \draw[arr,<->] ([yshift=-0.48cm]ic.east) -- ([yshift=0.17cm]llsc.west)
+      node[midway,below,lab,align=center] {\tiny \sig{tx_*}\\[-1pt]\tiny \sig{llsc_sc_allow}};
+  \end{tikzpicture}
+\end{frame}
+
+% 2 --------------------------------------------------------------------
+\begin{frame}{Phần 2 trong kiến trúc toàn dự án}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \node[blk,text width=3.3cm,minimum height=0.95cm] (t1) at (0,2.25) {\textbf{Phần 1} \textperiodcentered\ Core\\{\scriptsize pipeline 5 tầng, 1 lõi}};
+        \node[blkacc,text width=3.3cm,minimum height=0.95cm] (t2) at (0,0.65) {\textbf{Phần 2} \textperiodcentered\ ROM, bus, RAM\\{\scriptsize arbiter 14 cổng, bus\_ctrl}};
+        \node[blk,text width=3.3cm,minimum height=0.95cm] (t3) at (0,-1.15) {\textbf{Phần 3} \textperiodcentered\ LL/SC\\{\scriptsize reservation, đồng bộ}};
+        \node[blk,draw=ink,text width=2.45cm,minimum height=4.4cm] (t4) at (4.45,0.55) {\textbf{Phần 4}\\Tích hợp\\hệ thống\\14 lõi\\[4pt]{\scriptsize workload,\\trace, metrics}};
+        \draw[arr] (t1.east) -- (t4.west |- t1.east);
+        \draw[arracc,line width=1.1pt] (t2.east) -- (t4.west |- t2.east);
+        \draw[arr] (t3.east) -- (t4.west |- t3.east);
+        \draw[arrsig,dashed] (t3.north) -- (t2.south) node[midway,right,lab] {\tiny cắm vào \sig{bus_ctrl}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Nối tiếp Phần 1: cung cấp \textbf{bộ nhớ và trục kết nối} mà 14 core gửi yêu cầu tới.
+        \item Đóng vai trò \textbf{trung tâm điều phối} mọi giao dịch dữ liệu vào Shared RAM.
+        \item Mở sẵn \textbf{hook chuẩn} để Phần 3 cắm logic LL/SC mà không phải viết lại bus.
+        \item Đảm bảo đúng hợp đồng giao diện để Phần 4 ghép trực tiếp vào \sig{system_top}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 3 --------------------------------------------------------------------
+\begin{frame}{Ranh giới: Phần 2 làm gì và không làm gì?}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.94,transform shape]
+    \node[zone,draw=accent,fit={(-0.2,-2.25) (7.15,2.2)},inner sep=0pt] (zin) {};
+    \node[font=\small\bfseries,text=accent,anchor=north west] at ([yshift=-0.06cm]zin.north west) {\ Trong phạm vi Phần 2};
+    \foreach \x/\y/\t in {%
+      1.1/1.05/memory\_map\\hằng số chung,%
+      3.48/1.05/Instruction\\ROM (\texttimes 14),%
+      5.85/1.05/Shared Data\\RAM,%
+      1.1/-0.25/arbiter\_rr14\\Round-Robin,%
+      3.48/-0.25/request\_mux14\\chọn 14\textrightarrow 1,%
+      5.85/-0.25/response\_demux\\định tuyến 1\textrightarrow 14,%
+      2.1/-1.5/bus\_ctrl (FSM 1-tx\\+ kiểm tra lỗi),%
+      5.1/-1.5/7 cổng Hook\\cho Phần 3%
+    } {
+      \node[blkacc,minimum width=2.08cm,minimum height=0.82cm,font=\fontsize{6.8}{8}\selectfont] at (\x,\y) {\t};
+    }
+
+    \node[zone,fit={(8.55,-2.25) (13.75,2.2)},inner sep=0pt] (zout) {};
+    \node[font=\small\bfseries,text=muted,anchor=north west] at ([yshift=-0.06cm]zout.north west) {\ Ngoài phạm vi (Phần 1, 3, 4)};
+    \foreach \x/\y/\t in {%
+      11.15/1.05/core MIPS32 5 tầng (Phần 1)\\{\tiny không sửa pipeline hay datapath},%
+      11.15/-0.25/reservation\_table + ll\_sc\_ctrl (Phần 3)\\{\tiny quyết định sc thành công/thất bại},%
+      11.15/-1.5/core\_array14 + system\_top (Phần 4)\\{\tiny workload đa lõi, trace CSV, IPC}%
+    } {
+      \node[blkmut,minimum width=4.7cm,minimum height=0.82cm,font=\scriptsize] at (\x,\y) {\t};
+    }
+
+    \draw[arrsky,<->] (7.2,1.05) -- (8.5,1.05) node[midway,above,lab] {lệnh};
+    \draw[arrsig,<->] (7.2,-0.25) -- (8.5,-0.25) node[midway,above,lab] {data bus};
+    \draw[arracc,<->] (7.2,-1.5) -- (8.5,-1.5) node[midway,above,lab] {hook};
+  \end{tikzpicture}
+  \vskip0.15cm
+  \small Phần 2 chịu trách nhiệm trọn vẹn đường lệnh và đường dữ liệu 14 cổng, nhưng giữ giao diện độc lập với thuật toán LL/SC bên trong Phần 3.
+\end{frame}
+
+% 4 --------------------------------------------------------------------
+\begin{frame}{Các quyết định thiết kế nền tảng (Baseline v1)}
+  \centering
+  \fontsize{9.4}{10.4}\selectfont
+  \renewcommand{\arraystretch}{1.05}
+  \setlength{\tabcolsep}{4pt}
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{3.1cm}L{5.6cm}L{4.2cm}}
+    \toprule
+    \hd{Hạng mục} & \hd{Quyết định (baseline v1)} & \hd{Lý do} \\
+    \midrule
+    Instruction ROM & Tách riêng 14 bản, đọc tổ hợp, 4096 word & 14 lõi nạp lệnh song song, 0 stall \\
+    Shared Data RAM & Dùng chung 4096 word, đọc/ghi đồng bộ & Khớp chu kỳ bus, dễ tổng hợp \\
+    Quy ước truy cập & Word 32-bit, căn lề 4 byte, \sig{be = 4'b1111} & Đơn giản hóa bus, không byte lane \\
+    Phân xử 14 cổng & Round-Robin, chuẩn hóa con trỏ 4-bit & Công bằng tuyệt đối, không bỏ đói \\
+    Giao thức bus & Single-outstanding (1 giao dịch/lúc) & Một điểm tuyến tính hóa cho LL/SC \\
+    Chính sách lỗi & Chặn đọc/ghi, trả \sig{rsp_error = 1} & Chống aliasing, core không bị treo \\
+    Reset hệ thống & Đồng bộ mức cao; \textbf{không xóa} RAM & TB nạp sẵn RAM trước khi nhả reset \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =====================================================================
+\subsection{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}
+% =====================================================================
+
+% 5 --------------------------------------------------------------------
+\begin{frame}{Bản đồ bộ nhớ và bảo vệ chống tràn địa chỉ}
+  \centering\icstrip[0.62]{1}\par\vskip0.25cm
+  \begin{columns}[c]
+    \begin{column}{0.43\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \node[blk,draw=bad!60,fill=badsoft,minimum width=3.4cm,minimum height=0.52cm,font=\scriptsize] (top) at (0,2.2) {Ngoài vùng / Wrap (\sig{0xFFFF_FFFC})};
+        \node[blksig,minimum width=3.4cm,minimum height=0.82cm,font=\scriptsize] (ram) at (0,1.35) {\textbf{Shared Data RAM}\\4096 word (16 KiB)};
+        \node[blkmut,minimum width=3.4cm,minimum height=0.48cm,font=\tiny] (gap) at (0,0.52) {Vùng trống \textrightarrow\ báo lỗi};
+        \node[blksky,minimum width=3.4cm,minimum height=0.82cm,font=\scriptsize] (rom) at (0,-0.32) {\textbf{Instruction ROM riêng}\\4096 word (16 KiB)};
+        \node[blk,draw=bad!60,fill=badsoft,minimum width=3.4cm,minimum height=0.5cm,font=\scriptsize] (bot) at (0,-1.15) {Dưới base (\sig{0x0000_0000})};
+
+        \node[lab,anchor=east,font=\tiny] at (-1.8,1.65) {\sig{0x1001_3FFF}};
+        \node[lab,anchor=east,font=\tiny] at (-1.8,1.05) {\sig{0x1001_0000}};
+        \node[lab,anchor=east,font=\tiny] at (-1.8,-0.02) {\sig{0x0040_3FFF}};
+        \node[lab,anchor=east,font=\tiny] at (-1.8,-0.62) {\sig{0x0040_0000}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{itemize}\small
+        \item Địa chỉ theo byte, little-endian, chỉ chấp nhận \textbf{word 32-bit căn lề 4 byte} (\sig{addr[1:0] == 2'b00}).
+        \item Kiểm tra biên chống tràn số học 32-bit:
+          \begin{itemize}\scriptsize
+            \item \sig{addr >= BASE}
+            \item \sig{(addr - BASE) < (DEPTH << 2)}
+            \item \sig{addr[1:0] == 2'b00}
+          \end{itemize}
+        \item \textbf{Chống aliasing:} địa chỉ ngoài biên, lệch \sig{+1/+2/+3} hay wrap-around đều bật lỗi và trả \sig{0}, tuyệt đối không ánh xạ nhầm sang word khác.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 6 --------------------------------------------------------------------
+\begin{frame}{Instruction ROM riêng -- Đường lệnh 0 chu kỳ chờ}
+  \centering\icstrip[0.62]{1}\par\vskip0.25cm
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\small
+        \item Mỗi lõi nối trực tiếp một bản ROM riêng: \textbf{14 lõi nạp lệnh song song}, không bao giờ tranh chấp đường lệnh.
+        \item \textbf{Đọc tổ hợp (Combinational):} trả \sig{imem_data} ngay trong chu kỳ IF \textrightarrow\ tầng IF của core không phải chờ.
+        \item Tham số hóa \sig{DEPTH}, \sig{BASE_ADDR} và \sig{INIT_FILE} (nạp ảnh \sig{.hex} qua \sig{$readmemh}).
+        \item Địa chỉ sai biên hoặc lệch word: bật \sig{imem_error = 1}, xuất \sig{0} để core bật \sig{fault}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \foreach \i/\y in {0/1.25,1/0.35,13/-0.95} {
+          \node[blkacc,minimum width=1.25cm,minimum height=0.56cm,font=\scriptsize] (c\i) at (0,\y) {Lõi \i};
+          \node[blksky,minimum width=2.25cm,minimum height=0.56cm,font=\scriptsize] (r\i) at (3.2,\y) {ROM \i\ (4096w)};
+          \draw[arrsky,<->] (c\i.east) -- (r\i.west);
+        }
+        \node[text=muted] at (1.6,-0.3) {$\vdots$};
+      \end{tikzpicture}
+      \vskip0.25cm
+      \notemsg{\scriptsize Linh hoạt: cả 14 lõi có thể chạy cùng ảnh SPMD hoặc mỗi lõi một chương trình riêng.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 7 --------------------------------------------------------------------
+\begin{frame}{Shared Data RAM -- Đọc/ghi đồng bộ và chính sách Reset}
+  \centering\icstrip[0.62]{2}\par\vskip0.25cm
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.95cm,y=1cm]
+        \node[blk,draw=ink,line width=0.9pt,minimum width=2.6cm,minimum height=2.45cm,align=center] (ram) at (2.1,0)
+          {\textbf{Shared RAM}\\[4pt]{\scriptsize 4096 \texttimes\ 32 bit}\\{\tiny \sig{0x1001_0000}}};
+        \draw[arracc] (-0.3,0.72) -- ([yshift=0.72cm]ram.west) node[pos=0,left,lab] {\tiny \sig{rd_en, rd_addr}};
+        \draw[arracc] ([yshift=0.26cm]ram.west) -- (-0.3,0.26) node[pos=1,left,lab] {\tiny \sig{rd_data}};
+        \draw[arrsig] (-0.3,-0.42) -- ([yshift=-0.42cm]ram.west) node[pos=0,left,lab] {\tiny \sig{wr_en, wr_addr}};
+        \draw[arrsig] (-0.3,-0.88) -- ([yshift=-0.88cm]ram.west) node[pos=0,left,lab] {\tiny \sig{wr_data, wr_be}};
+        \node[lab] at (2.1,-1.6) {\textcolor{accent}{Đọc @ Accept} \textperiodcentered\ \textcolor{signal}{Ghi @ Commit}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\small
+        \item Tách riêng cổng đọc và cổng ghi để \sig{bus_ctrl} điều khiển chính xác trên 2 cạnh clock của giao dịch.
+        \item \textbf{Đọc đồng bộ:} chỉ chốt \sig{rd_data} khi \sig{rd_en} bật, địa chỉ hợp lệ và căn lề 4 byte.
+        \item \textbf{Ghi đồng bộ:} chỉ ghi khi \sig{wr_en} bật, địa chỉ hợp lệ, căn lề 4 byte và \sig{wr_be == 4'b1111}.
+        \item \textbf{Reset không xóa RAM:} cho phép testbench nạp sẵn dữ liệu khởi tạo trước khi nhả reset.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\subsection{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}
+% =====================================================================
+
+% 8 --------------------------------------------------------------------
+\begin{frame}{Arbiter xử lý thế nào khi 14 lõi cùng xin bus?}
+  \centering\icstrip[0.62]{3}\par\vskip0.2cm
+  \begin{columns}[c]
+    \begin{column}{0.43\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \draw[accent,line width=1.1pt,->,>={Stealth[length=4pt]}] ({90-3*360/14}:2.15) arc ({90-3*360/14}:{90-7*360/14}:2.15);
+        \node[font=\tiny\bfseries,text=accent] at ({90-5*360/14}:2.55) {chiều quét};
+        \foreach \i in {0,...,13} {
+          \pgfmathsetmacro{\ang}{90-\i*360/14}
+          \ifnum\i=3
+            \node[circle,draw=accent,fill=accentsoft,line width=1.2pt,minimum size=0.54cm,font=\tiny\bfseries] at (\ang:1.68) {\i};
+          \else
+            \node[circle,draw=line,fill=white,minimum size=0.54cm,font=\tiny] at (\ang:1.68) {\i};
+          \fi
+        }
+        \draw[arracc,line width=1.3pt] (0,0) -- ({90-3*360/14}:1.28);
+        \node[font=\scriptsize\bfseries,text=accent] at (0,-0.32) {\sig{norm_ptr}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{itemize}\small
+        \item Nhận vector 14 bit \sig{req[13:0]}; xuất \sig{grant_valid}, \sig{grant_oh[13:0]} (one-hot) và \sig{grant_id[3:0]}.
+        \item \textbf{Chuẩn hóa con trỏ 4-bit:} vì 4 bit có giá trị 0--15 nhưng chỉ có 14 lõi, luôn ép \sig{ptr >= 14} về \sig{0} trước khi quét.
+        \item \textbf{Quét vòng modulo 14:} duyệt từ \sig{norm_ptr} theo chiều tăng, chọn lõi đầu tiên đang có \sig{req = 1}.
+        \item Khi \sig{reset = 1}: ép \sig{grant_valid = 0}, \sig{grant_oh = 0} và đưa \sig{ptr} về \sig{0}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 9 --------------------------------------------------------------------
+\begin{frame}{Ví dụ quay vòng Round-Robin và quy tắc giữ \sig{ptr}}
+  \centering\icstrip[0.62]{3}\par\vskip0.22cm
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    % Bước 1
+    \node[blkacc,text width=3.75cm,minimum height=2.55cm,align=left,font=\scriptsize] (s1) at (0,0)
+      {\textbf{1. Quét vòng (wrap)}\\[4pt]
+       \sig{ptr = 11}; lõi \textbf{2} \& \textbf{5} xin\\[3pt]
+       Quét: \sig{11}\textrightarrow\sig{12}\textrightarrow\sig{13}\textrightarrow\sig{0}\textrightarrow\sig{1}\textrightarrow\sig{2}\\[3pt]
+       \textrightarrow\ Chọn \textbf{\textcolor{accent}{lõi 2}}};
+    % Bước 2
+    \node[blksig,text width=3.75cm,minimum height=2.55cm,align=left,font=\scriptsize] (s2) at (4.5,0)
+      {\textbf{2. Bus bận (\sig{accept = 0})}\\[4pt]
+       Giao dịch cũ đang ở \sig{S_ACTIVE}\\[3pt]
+       \sig{ptr} \textbf{giữ nguyên = 11}\\[3pt]
+       \textrightarrow\ Lõi 2 \textbf{không bị mất lượt}};
+    % Bước 3
+    \node[blkacc,text width=3.75cm,minimum height=2.55cm,align=left,font=\scriptsize] (s3) at (9.0,0)
+      {\textbf{3. Được nhận (\sig{accept = 1})}\\[4pt]
+       Cạnh clock chốt lõi 2\\[3pt]
+       \sig{ptr} tiến sang \textbf{3} (\sig{2 + 1})\\[3pt]
+       \textrightarrow\ Lượt kế chọn \textbf{\textcolor{accent}{lõi 5}}};
+
+    \draw[arr,line width=1.1pt] (s1.east) -- (s2.west);
+    \draw[arr,line width=1.1pt] (s2.east) -- (s3.west);
+  \end{tikzpicture}
+  \vskip0.3cm
+  \keymsg{\small Con trỏ chỉ cập nhật \sig{ptr <= (grant_id + 1) mod 14} khi \textbf{\sig{accept} \&\& \sig{grant_valid}} (kiểm chứng ở test T3 \& T5 trong \sig{tb_arbiter_rr14}).}
+\end{frame}
+
+% 10 -------------------------------------------------------------------
+\begin{frame}{Đảm bảo công bằng: Không bao giờ bỏ đói lõi}
+  \centering\icstrip[0.62]{3}\par\vskip0.25cm
+  \begin{columns}[c]
+    \begin{column}{0.53\textwidth}
+      \begin{itemize}\small
+        \item Sau mỗi lần nhận, \sig{ptr} chuyển sang lõi kế tiếp \textrightarrow\ lõi vừa thắng tụt xuống cuối hàng ưu tiên.
+        \item Mọi lõi giữ \sig{req_valid = 1} liên tục chắc chắn được phục vụ trong đúng \textbf{một vòng quay 14 lõi}.
+        \item \textbf{Chứng minh thực nghiệm:}
+          \begin{itemize}\scriptsize
+            \item Stress test 1500 chu kỳ (\sig{tb_arbiter_rr14} T8): \sig{max_bypass <= 13}.
+            \item Bão hòa 14 lõi (\sig{tb_interconnect} S1): đúng 100/100 giao dịch cho từng lõi.
+            \item Khớp tuyệt đối với đo đạc toàn hệ thống ở Phần 4.
+          \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \bignum{13}{giao dịch bị vượt mặt tối đa}
+      \vskip0.22cm
+      \bignum{26}{chu kỳ chờ tối đa (2 chu kỳ/tx)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 11 -------------------------------------------------------------------
+\begin{frame}{Đóng gói vector 14 lõi và định tuyến đúng chủ}
+  \centering\icstrip[0.62]{5}\par\vskip0.2cm
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.94,transform shape]
+    \node[blk,minimum width=2.45cm,minimum height=1.25cm,font=\scriptsize] (vec) at (0,0)
+      {\textbf{Vector 14 lõi}\\{\tiny 14b / 448b / 56b}};
+    \node[blkacc,minimum width=2.35cm,minimum height=1.25cm,font=\scriptsize] (mux) at (3.4,0)
+      {\textbf{Request Mux}\\14 \textrightarrow\ 1};
+    \node[blksig,minimum width=2.45cm,minimum height=1.25cm,font=\scriptsize] (bc) at (6.8,0)
+      {\textbf{\sig{bus_ctrl}}\\chốt \sig{owner_id}};
+    \node[blkacc,minimum width=2.45cm,minimum height=1.25cm,font=\scriptsize] (dm) at (10.3,0)
+      {\textbf{Response Demux}\\1 \textrightarrow\ 14};
+
+    \draw[arr] (vec.east) -- (mux.west);
+    \draw[arr] (mux.east) -- (bc.west) node[midway,above,lab] {\tiny \sig{m_req_*}};
+    \draw[arrsig] (bc.east) -- (dm.west) node[midway,above,lab] {\tiny \sig{s_rsp_*}};
+    \draw[arracc] (mux.north) ++(0,0.45) -- (mux.north) node[pos=0,above,lab] {\tiny \sig{grant_id}};
+    \draw[arrsig] (bc.north) |- ++(1.75,0.45) -| (dm.north) node[pos=0.25,above,lab] {\tiny \sig{active_owner}};
+  \end{tikzpicture}
+  \vskip0.22cm
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Request Mux (14 \textrightarrow\ 1)}
+        Trích đúng slice của lõi \sig{grant_id} (\sig{[i]}, \sig{[32*i +: 32]}, \sig{[4*i +: 4]}); nếu chỉ số \sig{>= 14} ép toàn bộ đầu ra về \sig{0}.
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}[colframe=signal!50,coltitle=signal]{Response Demux (1 \textrightarrow\ 14)}
+        Định tuyến xung \sig{rsp_valid} chỉ tới bit \sig{owner_id} đã chốt; 13 lõi còn lại nhận \sig{0} (luôn one-hot, kể cả khi các lõi khác đang xin bus).
+      \end{card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\subsection{Bộ điều khiển bus và hook LL/SC}
+% =====================================================================
+
+% 12 -------------------------------------------------------------------
+\begin{frame}{Vì sao bus chọn Single-Outstanding (\sig{S_IDLE / S_ACTIVE})?}
+  \centering\icstrip[0.62]{4}\par\vskip0.22cm
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blkacc,minimum width=3.0cm,minimum height=1.25cm,font=\normalsize\bfseries] (idle) at (0,0) {\sig{S_IDLE}\\[2pt]{\scriptsize\mdseries \sig{req_ready = grant_oh}}};
+    \node[blksig,minimum width=3.0cm,minimum height=1.25cm,font=\normalsize\bfseries] (act) at (6.2,0) {\sig{S_ACTIVE}\\[2pt]{\scriptsize\mdseries \sig{req_ready = 0}}};
+    \draw[arr] (-3.5,0) -- (idle.west) node[midway,above,lab] {\sig{reset = 1}};
+    \draw[arracc,line width=1.1pt] (idle.north east) to[bend left=20]
+      node[midway,above,lab,text width=4.6cm] {\sig{accept_fire}: chốt owner, addr, wdata, op, err; bật \sig{ram_rd_en} nếu đọc hợp lệ}
+      (act.north west);
+    \draw[arrsig,line width=1.1pt] (act.south west) to[bend left=20]
+      node[midway,below,lab,text width=4.6cm] {sau đúng 1 chu kỳ: phát \sig{rsp_valid}; ghi RAM \& \sig{tx_commit} nếu \sig{!reset} \&\& \sig{!err}}
+      (idle.south east);
+  \end{tikzpicture}
+  \vskip0.35cm
+  \begin{itemize}\small
+    \item Tại mọi thời điểm toàn hệ thống chỉ có \textbf{tối đa 1 giao dịch đang thực thi}.
+    \item Loại bỏ tranh chấp đọc/ghi chồng chéo trên RAM và sai lệch thứ tự phản hồi.
+    \item Tự nhiên tạo ra \textbf{một điểm tuyến tính hóa duy nhất} cho giao thức LL/SC ở Phần 3.
+  \end{itemize}
+\end{frame}
+
+% 13 -------------------------------------------------------------------
+\begin{frame}{Giản đồ sóng 2 chu kỳ: Từ Accept đến Commit}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \def\cw{2.9}
+    \foreach \i in {0,...,3} { \draw[line,dashed] (2.4+\i*\cw,0.32) -- (2.4+\i*\cw,-4.35); }
+    \node[lab] at (2.4+0.5*\cw,0.54) {\textbf{C1} (\sig{S_IDLE})};
+    \node[lab] at (2.4+1.5*\cw,0.54) {\textbf{C2} (\sig{S_ACTIVE})};
+    \node[lab] at (2.4+2.5*\cw,0.54) {\textbf{C3} (\sig{S_IDLE})};
+
+    % clk
+    \node[lab,anchor=east] at (2.2,-0.08) {\sig{clk}};
+    \draw[muted,line width=0.8pt] (2.4,-0.26) \foreach \i in {0,...,2} { -- ++(0,0.32) -- ++(\cw/2,0) -- ++(0,-0.32) -- ++(\cw/2,0) };
+    % req_valid[i]
+    \node[lab,anchor=east] at (2.2,-0.7) {\sig{req_valid[i]}};
+    \draw[signal,line width=1.2pt] (2.4,-0.54) -- ++(\cw,0) -- ++(0,-0.3) -- ++(2*\cw,0);
+    % req_ready[i]
+    \node[lab,anchor=east] at (2.2,-1.32) {\sig{req_ready[i]}};
+    \draw[signal,line width=1.2pt] (2.4,-1.16) -- ++(\cw,0) -- ++(0,-0.3) -- ++(2*\cw,0);
+    % ram_rd_en (nếu read)
+    \node[lab,anchor=east] at (2.2,-1.94) {\sig{ram_rd_en} {\tiny (đọc)}};
+    \draw[sky,line width=1.2pt] (2.4,-1.78) -- ++(\cw,0) -- ++(0,-0.3) -- ++(2*\cw,0);
+    % rsp_valid[i]
+    \node[lab,anchor=east] at (2.2,-2.56) {\sig{rsp_valid[i]}};
+    \draw[accent,line width=1.2pt] (2.4,-2.7) -- ++(\cw,0) -- ++(0,0.3) -- ++(\cw,0) -- ++(0,-0.3) -- ++(\cw,0);
+    % ram_wr_en (nếu write/sc allow)
+    \node[lab,anchor=east] at (2.2,-3.18) {\sig{ram_wr_en} {\tiny (ghi)}};
+    \draw[signal,line width=1.2pt] (2.4,-3.32) -- ++(\cw,0) -- ++(0,0.3) -- ++(\cw,0) -- ++(0,-0.3) -- ++(\cw,0);
+    % tx_commit
+    \node[lab,anchor=east] at (2.2,-3.8) {\sig{tx_commit}};
+    \draw[accent,line width=1.2pt] (2.4,-3.94) -- ++(\cw,0) -- ++(0,0.3) -- ++(\cw,0) -- ++(0,-0.3) -- ++(\cw,0);
+
+    % 2 cạnh clock nổi bật
+    \draw[signal,line width=1.2pt] (2.4+\cw,0.32) -- (2.4+\cw,-4.35);
+    \node[font=\tiny\bfseries,text=signal,anchor=north,align=center,text width=2.55cm] at (2.4+\cw-0.18,-4.38)
+      {Cạnh Accept\\chốt owner, đọc RAM\\tiến \sig{ptr}};
+    \draw[accent,line width=1.2pt] (2.4+2*\cw,0.32) -- (2.4+2*\cw,-4.35);
+    \node[font=\tiny\bfseries,text=accent,anchor=north,align=center,text width=2.65cm] at (2.4+2*\cw+0.18,-4.38)
+      {Cạnh Commit\\ghi RAM, cập nhật\\LL/SC, về \sig{S_IDLE}};
+  \end{tikzpicture}
+  \vskip0.08cm
+  {\scriptsize\muted{Nối tiếp góc nhìn core ở Slide 25 Phần 1: độ trễ cố định 1 chu kỳ sau cạnh Accept, không cần \sig{rsp_ready}.}}
+\end{frame}
+
+% 14 -------------------------------------------------------------------
+\begin{frame}{Giao dịch lỗi và ưu tiên Reset Abort}
+  \centering\icstrip[0.62]{4}\par\vskip0.14cm
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{card}[colframe=bad!45,coltitle=bad]{3 nhóm lỗi kiểm tra ngay lúc nhận (\sig{req_err})}
+        \begin{enumerate}\footnotesize
+          \setlength{\itemsep}{2pt}
+          \setlength{\topsep}{1pt}
+          \item \textbf{Địa chỉ (\sig{addr_ok}):} ngoài vùng DMEM hoặc lệch căn lề 4 byte (\sig{addr[1:0] != 2'b00}).
+          \item \textbf{Byte enable (\sig{be_ok}):} \sig{req_be != 4'b1111}.
+          \item \textbf{Tổ hợp cờ (\sig{qual_ok}):} cấm \sig{ll} \&\& \sig{sc}, \sig{ll} \&\& \sig{write}, \sig{sc} \&\& \sig{!write}.
+        \end{enumerate}
+      \end{card}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{card}{Xử lý khi \sig{active_err = 1}}
+        \begin{itemize}\footnotesize
+          \setlength{\itemsep}{2pt}
+          \setlength{\topsep}{1pt}
+          \item Chặn tuyệt đối \sig{ram_rd_en = 0}, \sig{ram_wr_en = 0}, \sig{tx_commit = 0}.
+          \item Vẫn trả \sig{rsp_valid[owner] = 1} kèm \sig{rsp_error[owner] = 1} để core bật \sig{fault}, không làm treo bus.
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.16cm
+  \notemsg{\footnotesize\textbf{Ưu tiên Reset Abort:} Nếu \sig{reset = 1} trong chu kỳ \sig{S_ACTIVE}, các tín hiệu \sig{tx_commit}, \sig{ram_wr_en}, \sig{rsp_valid} lập tức bị ép về \sig{0} \textrightarrow\ giao dịch bị hủy sạch, \textbf{không ghi dở vào RAM}.}
+\end{frame}
+
+% 15 -------------------------------------------------------------------
+\begin{frame}{Điểm nối nguyên tử sang Phần 3 -- Hook LL/SC}
+  \centering\icstrip[0.62]{5}\par\vskip0.15cm
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm,scale=0.88,transform shape]
+        \node[blksig,minimum width=2.1cm,minimum height=2.4cm,align=center] (bc) at (0,0)
+          {\textbf{\sig{bus_ctrl}}\\[3pt]{\scriptsize (Phần 2)}};
+        \node[blkacc,minimum width=2.25cm,minimum height=2.4cm,align=center] (p3) at (5.1,0)
+          {\textbf{LL/SC +}\\\textbf{Reservation}\\[3pt]{\scriptsize (Phần 3)}};
+        \draw[arr] ([yshift=0.72cm]bc.east) -- ([yshift=0.72cm]p3.west) node[midway,above,lab] {\tiny \sig{tx_commit, tx_owner}};
+        \draw[arr] ([yshift=0.16cm]bc.east) -- ([yshift=0.16cm]p3.west) node[midway,above,lab] {\tiny \sig{tx_addr, tx_write}};
+        \draw[arr] ([yshift=-0.38cm]bc.east) -- ([yshift=-0.38cm]p3.west) node[midway,above,lab] {\tiny \sig{tx_ll, tx_sc}};
+        \draw[arracc,line width=1.1pt] ([yshift=-0.92cm]p3.west) -- ([yshift=-0.92cm]bc.east) node[midway,below,lab] {\tiny \sig{llsc_sc_allow} (tổ hợp)};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{card}{Quyết định tại cùng cạnh Commit}
+        \begin{itemize}\footnotesize
+          \setlength{\itemsep}{2pt}
+          \setlength{\topsep}{1pt}
+          \item \sig{tx_commit = 1} khi ở \sig{S_ACTIVE}, không reset, không lỗi.
+          \item \sig{ram_wr_en} bật khi là \sig{sw}, hoặc là \sig{sc} và Phần 3 cho phép (\sig{llsc_sc_allow = 1}).
+          \item \sig{rsp_sc_success} trả 1/0 để core ghi vào \sig{rt}.
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.15cm
+  \keymsg{\small Kiểm tra reservation, ghi RAM và xóa reservation diễn ra tại \textbf{cùng một cạnh clock}: không lõi nào chen vào giữa được.}
+\end{frame}
+
+% =====================================================================
+\subsection{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}
+% =====================================================================
+
+% 16 -------------------------------------------------------------------
+\begin{frame}{Cấu trúc RTL của Phần 2}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    % Nhánh Interconnect
+    \node[blkacc,minimum width=3.5cm,font=\small\bfseries] (bc) at (3.2,2.05) {\sig{bus_ctrl.v} \muted{\scriptsize(172 dòng)}};
+    \foreach \x/\t/\n/\d in {%
+      0.0/arbiter\_rr14/46/{Round-Robin 14 cổng},%
+      3.2/request\_mux14/39/{chọn gói 14 \textrightarrow\ 1},%
+      6.4/response\_demux14/27/{định tuyến 1 \textrightarrow\ 14}%
+    } {
+      \node[blk,minimum width=2.7cm,font=\scriptsize] (m) at (\x,0.1) {\textbf{\t}\\\muted{\n\ dòng}\\[1pt]{\tiny \d}};
+      \draw[arr] (bc.south) -- (m.north);
+    }
+
+    % Nhánh Memory
+    \node[blksky,minimum width=3.3cm,font=\small\bfseries] (mm) at (10.3,2.05) {\sig{memory_map.vh} \muted{\scriptsize(21 dòng)}};
+    \node[blk,minimum width=3.3cm,font=\scriptsize] (rom) at (10.3,0.45) {\textbf{local\_instruction\_rom}\\\muted{33 dòng} \textperiodcentered\ {\tiny ROM tổ hợp}};
+    \node[blk,minimum width=3.3cm,font=\scriptsize] (ram) at (10.3,-1.05) {\textbf{shared\_data\_ram}\\\muted{48 dòng} \textperiodcentered\ {\tiny RAM đồng bộ}};
+    \draw[arrsky] (mm.south) -- (rom.north);
+    \draw[arrsky] (rom.south) -- (ram.north);
+    \draw[arr,dashed] (bc.east) -- (mm.west) node[midway,above,lab] {\tiny dùng chung hằng số};
+  \end{tikzpicture}
+  \vskip0.28cm
+  \keymsg{\small Tổng cộng \textbf{7 file, 386 dòng Verilog-2001}, biên dịch lint sạch với \sig{iverilog -g2001 -Wall} (\textbf{0 cảnh báo}).}
+\end{frame}
+
+% 17 -------------------------------------------------------------------
+\begin{frame}{Kiểm thử đơn vị và tích hợp Phần 2}
+  \begin{columns}[T]
+    \begin{column}{0.59\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.1}
+      \setlength{\tabcolsep}{3.5pt}
+      \rowcolors{2}{white}{panel}
+      \begin{tabular}{L{2.85cm}L{4.25cm}C{0.75cm}}
+        \toprule
+        \hd{Testbench} & \hd{Phạm vi kiểm thử} & \hd{KQ} \\
+        \midrule
+        \textbf{RTL Lint} & 6 module RTL với \sig{-g2001 -Wall} & \yes \\
+        \sig{tb_arbiter_rr14} & 8 test: reset, quét đơn, giữ \sig{ptr}, 5 vòng, wrap, \sig{ptr=14/15}, stress 1500 cyc & \yes \\
+        \sig{tb_memory} & ROM tổ hợp/biên/lỗi/wrap; RAM đọc ghi đồng bộ \& \sig{wr_be} & \yes \\
+        \sig{tb_bus_ctrl} & timing 2 cyc, giữ owner, \textbf{14 case lỗi}, hook LL/SC, reset abort & \yes \\
+        \sig{tb_interconnect} & 6 kịch bản 14 cổng + Golden RAM + Protocol Checker & \yes \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=5pt,right=5pt,top=5pt,bottom=5pt,
+        fontupper=\ttfamily\tiny\color{white}\raggedright]
+        PS> .\textbackslash scripts\textbackslash run\_interconnect\_tests.ps1\\[3pt]
+        \textcolor{accentsoft}{PASS: RTL lint clean}\\
+        \textcolor{accentsoft}{PASS: tb\_arbiter\_rr14 (8 tests)}\\
+        \textcolor{accentsoft}{PASS: tb\_memory}\\
+        \textcolor{accentsoft}{PASS: tb\_bus\_ctrl (14 err cases)}\\
+        \textcolor{accentsoft}{PASS: tb\_interconnect (6 scenarios)}\\[3pt]
+        Task 2 Summary: 4 passed, 0 failed
+      \end{tcolorbox}
+      \vskip0.15cm
+      \bignum{4 / 4}{testbench PASS \textperiodcentered\ 0 warning}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 18 -------------------------------------------------------------------
+\begin{frame}{Kiểm chứng tích hợp 14 cổng và Waveform}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{card}{6 kịch bản trong \sig{tb_interconnect}}
+        \begin{enumerate}\footnotesize
+          \item \textbf{Bão hòa 14 lõi \& Công bằng:} 1400 giao dịch (đúng 100/lõi), không starvation.
+          \item \textbf{Lưu lượng LFSR ngắt quãng:} 600 chu kỳ request ngẫu nhiên.
+          \item \textbf{Tranh chấp cùng địa chỉ:} 14 lõi đọc/ghi vào 4 word chung, khớp Golden RAM.
+          \item \textbf{Bão lỗi xen kẽ:} lõi 0, 7, 13 bơm lỗi; không làm hỏng dữ liệu lõi khác.
+          \item \textbf{Reset giữa giao dịch:} bật reset lúc \sig{S_ACTIVE} và phục hồi sạch.
+          \item \textbf{Mảng 14 Instruction ROM:} xác minh độc lập song song.
+        \end{enumerate}
+      \end{card}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.95cm,y=1cm]
+        \fill[ink] (-1.55,0.5) rectangle (4.05,-2.85);
+        \foreach \y/\t in {0.15/clk,-0.5/req\_valid,-1.15/req\_ready,-1.8/rsp\_valid,-2.45/state} {
+          \node[font=\tiny\ttfamily,text=white,anchor=east] at (-0.1,\y) {\t};
+        }
+        \draw[accentsoft,line width=0.6pt] (0,-0.02) \foreach \i in {0,...,6} { -- ++(0,0.32) -- ++(0.26,0) -- ++(0,-0.32) -- ++(0.26,0) };
+        \draw[signalsoft,line width=0.9pt] (0,-0.62) -- (0.52,-0.62) -- (0.52,-0.34) -- (1.56,-0.34) -- (1.56,-0.62) -- (3.64,-0.62);
+        \draw[signalsoft,line width=0.9pt] (0,-1.28) -- (1.04,-1.28) -- (1.04,-1.0) -- (1.56,-1.0) -- (1.56,-1.28) -- (3.64,-1.28);
+        \draw[accentsoft,line width=0.9pt] (0,-1.92) -- (1.56,-1.92) -- (1.56,-1.64) -- (2.08,-1.64) -- (2.08,-1.92) -- (3.64,-1.92);
+        \draw[muted!50,line width=0.8pt] (0,-2.56) -- (1.56,-2.56) -- (1.56,-2.28) -- (2.08,-2.28) -- (2.08,-2.56) -- (3.64,-2.56);
+        \node[font=\tiny\color{white}] at (1.82,-2.42) {ACT};
+      \end{tikzpicture}
+      \vskip0.15cm
+      {\scriptsize\muted{Protocol Checker giám sát mọi cạnh clock: \sig{req_ready}/\sig{rsp_valid} one-hot, không trùng nhau, đúng owner. Có thể thay hình bằng ảnh GTKWave từ \sig{waves/tb_interconnect.vcd}.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 19 -------------------------------------------------------------------
+\begin{frame}{Giới hạn thiết kế và bàn giao sang Phần 3--4}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Đã đạt (Baseline v1)}
+        \begin{itemize}\footnotesize
+          \setlength{\itemsep}{1pt}
+          \item[\yes] 14 lõi nạp lệnh song song, 0 stall
+          \item[\yes] Dữ liệu công bằng (\sig{max_bypass = 13}), không mất/lặp tx
+          \item[\yes] Chống aliasing, reset sạch, 4/4 TB PASS
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}[colframe=signal!50,coltitle=signal]{Giới hạn Baseline v1}
+        \begin{itemize}\footnotesize
+          \setlength{\itemsep}{1pt}
+          \item[\textcolor{signal}{\ding{109}}] Bus 1 giao dịch (giới hạn băng thông khi tranh chấp)
+          \item[\textcolor{signal}{\ding{109}}] Chỉ hỗ trợ word 32-bit (\sig{be = 4'b1111})
+          \item[\textcolor{signal}{\ding{109}}] Chưa có L1 cache hay banked RAM
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.22cm
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.92,transform shape]
+    \node[blkacc,minimum width=3.5cm,minimum height=1.35cm,align=center] (p2) at (0,0)
+      {\textbf{Phần 2} \textperiodcentered\ Mạnh\\{\scriptsize ROM, RAM, arbiter, \sig{bus_ctrl}}};
+    \node[blk,minimum width=3.6cm,minimum height=0.72cm,align=center] (p3) at (7.0,0.5)
+      {\textbf{Phần 3} \textperiodcentered\ Sáng \textperiodcentered\ {\scriptsize LL/SC, đồng bộ}};
+    \node[blk,minimum width=3.6cm,minimum height=0.72cm,align=center] (p4) at (7.0,-0.5)
+      {\textbf{Phần 4} \textperiodcentered\ Bình \textperiodcentered\ {\scriptsize \sig{system_top} 14 lõi}};
+    \draw[arrsig,line width=1pt] ([yshift=0.25cm]p2.east) -- (p3.west) node[midway,above,lab] {\tiny 7 cổng hook LL/SC};
+    \draw[arracc,line width=1pt] ([yshift=-0.25cm]p2.east) -- (p4.west) node[midway,below,lab] {\tiny bus 14 cổng + 14 ROM};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\subsection{Phụ lục cho phần hỏi đáp}
+% =====================================================================
+
+% P1 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 1 -- Bảng cổng giao diện của \sig{bus_ctrl}}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{2.8cm}L{6.5cm}C{1.4cm}C{2.0cm}}
+    \toprule
+    \hd{Nhóm} & \hd{Tín hiệu} & \hd{Chiều} & \hd{Độ rộng} \\
+    \midrule
+    Hệ thống & \sig{clk}, \sig{reset} & vào & 1 \\
+    Request 14 lõi & \sig{req_valid, req_write, req_ll, req_sc} & vào & 14 \\
+    Request payload & \sig{req_addr, req_wdata}; \sig{req_be} & vào & 448; 56 \\
+    Response 14 lõi & \sig{req_ready, rsp_valid, rsp_sc_success, rsp_error}; \sig{rsp_rdata} & ra & 14; 448 \\
+    Shared RAM & \sig{ram_rd_en/addr, ram_wr_en/addr/data/be} (ra); \sig{ram_rd_data} (vào) & ra/vào & 1 / 32 / 4 \\
+    Hook Phần 3 & \sig{tx_commit/write/ll/sc, tx_owner, tx_addr} (ra); \sig{llsc_sc_allow} (vào) & ra/vào & 1 / 4 / 32 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% P2 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 2 -- Ma trận lỗi được chặn (14 case đã kiểm thử)}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{3.5cm}L{9.4cm}}
+    \toprule
+    \hd{Nhóm lỗi} & \hd{Các trường hợp cụ thể} \\
+    \midrule
+    Lỗi địa chỉ & Dưới \sig{DMEM_BASE}, bằng/vượt \sig{DMEM_BASE + DEPTH*4}, lệch căn lề \sig{+1/+2/+3}, địa chỉ \sig{0x0000_0000} và \sig{0xFFFF_FFFC} \\
+    Lỗi byte enable & \sig{req_be != 4'b1111} (ví dụ \sig{4'b0000, 4'b0001, 4'b0011, 4'b1110}) \\
+    Lỗi tổ hợp cờ & \sig{ll=1} \& \sig{sc=1}; \sig{ll=1} \& \sig{write=1}; \sig{sc=1} \& \sig{write=0} \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.25cm
+  \keymsg{\small Mọi case lỗi đều cho \sig{ram_wr_en = 0}, \sig{tx_commit = 0}, \sig{rsp_error[owner] = 1}, dữ liệu RAM không đổi.}
+\end{frame}
+
+% P3 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 3 -- Lệnh chạy kiểm thử \& xuất waveform}
+  \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=8pt,right=8pt,top=7pt,bottom=7pt,
+    fontupper=\ttfamily\footnotesize\color{white}]
+    \textcolor{muted!40}{\# Từ thư mục gốc repo cpu-14-core}\\
+    .\textbackslash scripts\textbackslash run\_interconnect\_tests.ps1\hfill\textcolor{muted!40}{\# Lint + 4 testbench}\\
+    .\textbackslash scripts\textbackslash run\_interconnect\_tests.ps1 -DumpWave\hfill\textcolor{muted!40}{\# + xuất waves/tb\_*.vcd}\\[5pt]
+    \textcolor{accentsoft}{Task 2 Summary: 4 passed, 0 failed}
+  \end{tcolorbox}
+  \vskip0.25cm
+  \small Filelist biên dịch: \sig{filelists/rtl_interconnect.f}. Waveform mở bằng GTKWave: \sig{waves/tb_arbiter_rr14.vcd}, \sig{waves/tb_memory.vcd}, \sig{waves/tb_bus_ctrl.vcd}, \sig{waves/tb_interconnect.vcd}.
+\end{frame}

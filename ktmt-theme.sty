@@ -156,9 +156,11 @@
 \AtBeginSubsection[]{%
   \ifnum\c@section=1\relax
     \ktmtsubsectiontocframe
+  \else\ifnum\c@section=2\relax
+    \ktmtsubsectiontocframe
   \else\ifnum\c@section=4\relax
     \ktmtsubsectiontocframe
-  \fi\fi
+  \fi\fi\fi
 }
 \setbeamertemplate{section in toc}{\leavevmode\inserttocsection\par\vskip2pt}
 \setbeamercolor{section in toc}{fg=ink}
