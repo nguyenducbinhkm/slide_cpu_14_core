@@ -247,7 +247,8 @@
     \draw[arr] (mem.east) -- (9.96,0.35);
     \draw[arr] (10.14,0.9) -- (wb.west);
     \draw[arr] (wb.south) -- (st.north);
-    \draw[arracc] (br.west) -| node[pos=0.25,below,lab,font=\tiny] {redirect} (p4.south);
+    \draw[arracc] (br.west) -- ++(-0.2,0) -- ++(0,-1.25)
+      -- node[midway,below,lab,font=\tiny] {redirect} (0.4,-1.95) -- (p4.south);
     \node[lab,font=\tiny,below=1pt of rf] {\textcolor{accent}{\textleftarrow\ ghi từ WB}};
   \end{tikzpicture}
 \end{frame}
@@ -305,7 +306,7 @@
       \begin{tikzpicture}[x=1cm,y=1cm]
         \node[blk,font=\scriptsize] (ins) at (0,0) {instruction\\32 bit};
         \node[blkacc,minimum height=1.6cm] (dec) at (2.4,0) {control\\\_unit};
-        \foreach \y/\t in {1.05/{phép ALU},0.45/{nguồn rs, rt có dùng?},-0.15/{thanh ghi đích},-0.75/{loại truy cập bộ nhớ},-1.35/{nhánh hoặc nhảy; lệnh lạ}} {
+        \foreach \y/\t in {1.05/{phép ALU},0.45/{nguồn rs, rt có dùng?},-0.15/{thanh ghi đích},-0.75/{loại truy cập bộ nhớ},-1.35/{nhánh hoặc nhảy;lệnh lạ}} {
           \draw[arr] (dec.east) -- (3.6,\y) node[right,lab,font=\scriptsize] {\t};
         }
         \draw[arr] (ins) -- (dec);
@@ -498,7 +499,7 @@
 % 21 -------------------------------------------------------------------
 \begin{frame}{Vì sao pipeline cần Hazard Unit?}
   \begin{columns}[c]
-    \begin{column}{0.55\textwidth}
+    \begin{column}{0.57\textwidth}
       \small
       \begin{tabular}{L{2.7cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}}
         & \hd{C1} & \hd{C2} & \hd{C3} & \hd{C4} & \hd{C5} \\
@@ -511,7 +512,7 @@
         \item Không xử lý thì \sig{subu} dùng \textbf{giá trị cũ}.
       \end{itemize}
     \end{column}
-    \begin{column}{0.42\textwidth}
+    \begin{column}{0.32\textwidth}
       \begin{card}{Ba loại xung đột}
         \textbf{Dữ liệu}: lệnh sau cần kết quả lệnh trước.\\[2pt]
         \textbf{Điều khiển}: đã nạp lệnh sai đường khi nhánh được lấy.\\[2pt]
@@ -813,12 +814,16 @@
     \node[blkacc,minimum width=3.2cm,font=\small\bfseries] (core) at (6,2) {\sig{core.v} \muted{\scriptsize(478 dòng)}};
     \foreach \x/\t/\n/\d in {0/control\_unit/225/{giải mã 29 lệnh},2.4/alu/27/{phép toán},4.8/regfile/32/{32 \texttimes\ 32 bit},7.2/imm\_gen/21/{mở rộng immediate},9.6/hazard\_unit/52/{forward, load-use},12/cp0\_min/26/{Count, CoreID}} {
       \node[blk,minimum width=2.1cm,font=\scriptsize] (m) at (\x,0.1) {\textbf{\t}\\\muted{\n\ dòng}\\[1pt]{\tiny \d}};
-      \draw[arr] (core.south) -- (m.north);
+      \begin{scope}[on background layer]
+        \draw[arr] (core.south) -- (m.north);
+      \end{scope}
     }
     \node[blk,minimum width=2.4cm,font=\scriptsize] (sp) at (3.6,-1.7) {\textbf{syscall\_policy}\\\muted{16 dòng} \textperiodcentered\ {\tiny \sig{done}}};
     \node[blk,minimum width=2.6cm,font=\scriptsize] (pr) at (8.4,-1.7) {\textbf{pipeline\_registers}\\\muted{25 dòng} \textperiodcentered\ {\tiny IF/ID}};
-    \draw[arr] (core.south) -- (sp.north);
-    \draw[arr] (core.south) -- (pr.north);
+    \begin{scope}[on background layer]
+      \draw[arr] (core.south) -- (sp.north);
+      \draw[arr] (core.south) -- (pr.north);
+    \end{scope}
   \end{tikzpicture}
   \vskip0.2cm
   \small \sig{core.v} chứa điều khiển pipeline (stall, flush, chờ bus) và các thanh ghi ID/EX, EX/MEM, MEM/WB; 8 module con mỗi module một nhiệm vụ. Tổng cộng 902 dòng Verilog-2001.

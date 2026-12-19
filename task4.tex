@@ -346,12 +346,12 @@
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
     \node[blkacc,minimum height=1cm] (c) at (0,0) {Lõi \sig{i}\\{\scriptsize \sig{req_ll / req_sc}}};
-    \node[blksig,minimum width=4.4cm,minimum height=1.9cm,align=center] (b) at (4.9,0)
+    \node[blksig,minimum width=4.4cm,minimum height=1.9cm,align=center] (b) at (5.6,0)
       {\sig{bus_ctrl}\\[3pt]{\scriptsize \sig{ll_sc_controller} \textperiodcentered\ \sig{reservation_table14}}};
-    \node[blk,minimum height=1cm] (r) at (9.7,0) {shared RAM};
-    \draw[arracc] ([yshift=0.25cm]c.east) -- ([yshift=0.25cm]b.west) node[midway,above,lab] {yêu cầu};
-    \draw[arrsig] ([yshift=-0.25cm]b.west) -- ([yshift=-0.25cm]c.east) node[midway,below,lab] {\sig{rsp_sc_success}};
-    \draw[arrsig,<->] (b.east) -- (r.west) node[midway,above,lab] {ghi nếu được phép};
+    \node[blk,minimum height=1cm] (r) at (11.2,0) {shared RAM};
+    \draw[arracc] ([yshift=0.25cm]c.east) -- ([yshift=0.25cm]b.west) node[midway,above,lab,font=\tiny] {yêu cầu};
+    \draw[arrsig] ([yshift=-0.25cm]b.west) -- ([yshift=-0.25cm]c.east) node[midway,below,lab,font=\tiny,yshift=-0.7cm] {\sig{rsp_sc_success}};
+    \draw[arrsig,<->] (b.east) -- (r.west) node[midway,above,lab,font=\tiny,yshift=0.8cm] {ghi nếu được phép};
   \end{tikzpicture}
   \vskip0.4cm
   \begin{itemize}
@@ -359,7 +359,6 @@
     \item Kiểm tra reservation và ghi RAM diễn ra ở \textbf{cùng một cạnh clock}: không lõi nào chen vào được.
     \item Ở cấp hệ thống, Phần 4 chỉ cần quan sát \sig{rsp_sc_success} và giá trị RAM cuối.
   \end{itemize}
-  {\scriptsize\muted{Chi tiết cơ chế: phần 3 (Sáng).}}
 \end{frame}
 
 % 16 -------------------------------------------------------------------
