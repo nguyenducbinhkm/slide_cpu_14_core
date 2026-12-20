@@ -15,4 +15,4 @@
 \beamer@subsectionintoc {4}{4}{Workload và tiêu chí đúng sai}{66}{0}{4}
 \beamer@subsectionintoc {4}{5}{Quan sát, trace và đo hiệu năng}{75}{0}{4}
 \beamer@subsectionintoc {4}{6}{Kết quả và kết luận}{80}{0}{4}
-\beamer@subsectionintoc {4}{7}{Phụ lục cho phần hỏi đáp}{85}{0}{4}
+\beamer@subsectionintoc {4}{7}{Phụ lục}{85}{0}{4}
