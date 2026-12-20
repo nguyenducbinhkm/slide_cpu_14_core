@@ -154,11 +154,12 @@
   \end{frame}%
 }
 \AtBeginSubsection[]{%
-  \ifnum\c@section=1\relax
-    \ktmtsubsectiontocframe
-  \else\ifnum\c@section=4\relax
-    \ktmtsubsectiontocframe
-  \fi\fi
+  % Cả 4 phần đều hiện trang "Mục lục" ở đầu mỗi mục con
+  \ifnum\c@section>0\relax
+    \ifnum\c@section<5\relax
+      \ktmtsubsectiontocframe
+    \fi
+  \fi
 }
 \setbeamertemplate{section in toc}{\leavevmode\inserttocsection\par\vskip2pt}
 \setbeamercolor{section in toc}{fg=ink}

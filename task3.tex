@@ -1,4 +1,915 @@
-% Nội dung Phần 3 sẽ được bổ sung tại đây.
+% Nội dung Phần 3, được chèn trong slide.tex.
+
+% Cột căn phải cho bảng số liệu
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% =====================================================================
 \setpart{Phần 3 / 4}
 \sectionlabel{Phần 3}
 \section{PHẦN 3 -- LL/SC và cơ chế đồng bộ}
+\subsection{Bài toán đồng bộ}
+% =====================================================================
+
+% 2 --------------------------------------------------------------------
+\begin{frame}{Thông điệp chính của Task 3}
+  \keymsg{Task 3 bảo đảm khi 14 lõi cùng sửa một biến dùng chung, \textbf{không lần cập nhật nào bị mất}, bằng cặp lệnh MIPS \sig{ll}/\sig{sc} và hai khối phần cứng nằm trong \sig{bus_ctrl}.}
+  \vskip0.3cm
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \bignum{2}{module RTL\\\sig{reservation_table14}, \sig{ll_sc_controller}}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \bignum{5}{chương trình đa lõi\\cộng, đổi chỗ, OR, AND, spinlock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \bignum{9 / 9}{testbench PASS\\đơn vị \textrightarrow\ 14 lõi thật}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 3 --------------------------------------------------------------------
+\begin{frame}{Task 3 trong kiến trúc toàn dự án}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \node[blk,minimum width=1.8cm] (c) at (0,0.9) {Lõi 0..13\\{\scriptsize Task 1}};
+        \node[blk,draw=ink,minimum width=4.2cm,minimum height=2.7cm] (bc) at (4.3,0.4) {};
+        \node[font=\scriptsize\bfseries,anchor=north west] at (bc.north west) {\ \sig{bus_ctrl} (Task 2)};
+        \node[blksig,font=\scriptsize,minimum width=3.6cm] (ctl) at (4.3,0.85) {\sig{ll_sc_controller}};
+        \node[blksig,font=\scriptsize,minimum width=3.6cm] (tbl) at (4.3,-0.25) {\sig{reservation_table14}};
+        \node[blk,minimum width=1.6cm] (ram) at (4.3,-2.0) {RAM\\{\scriptsize dùng chung}};
+        \draw[arr] (c.east) -- (bc.west |- c.east) node[midway,above,lab] {\sig{req_ll/sc}};
+        \draw[arr,<->] (bc.south) -- (ram.north);
+        \node[lab,text=signal] at (4.3,-0.85) {Task 3};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item Task 1: lõi \textbf{phát} lệnh \sig{ll}/\sig{sc} và dùng kết quả.
+        \item Task 2: \sig{bus_ctrl} xử lý từng giao dịch, một giao dịch mỗi lúc.
+        \item \textbf{Task 3}: quyết định \sig{sc} thành công hay thất bại, ngay trong \sig{bus_ctrl}.
+        \item Task 4: chạy chương trình đồng bộ trên 14 lõi.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 4 --------------------------------------------------------------------
+\begin{frame}{Vấn đề: cộng không đồng bộ làm mất cập nhật}
+  \centering
+  \small Hai lõi cùng tăng biến \sig{counter = 5} bằng \sig{lw} \textrightarrow\ \sig{addiu} \textrightarrow\ \sig{sw}:
+  \vskip0.2cm
+  \begin{tabular}{L{2.0cm}L{3.6cm}L{3.6cm}C{2.2cm}}
+    \hd{Thời điểm} & \hd{Lõi 0} & \hd{Lõi 1} & \hd{\sig{counter}} \\
+    1 & \cs{\sig{lw} đọc 5} & & 5 \\
+    2 & & \cs{\sig{lw} đọc 5} & 5 \\
+    3 & \cs{\sig{addiu} \textrightarrow\ 6} & \cs{\sig{addiu} \textrightarrow\ 6} & 5 \\
+    4 & \cs{\sig{sw} 6} & & 6 \\
+    5 & & \cst{\sig{sw} 6} & \cst{6} \\
+  \end{tabular}
+  \vskip0.3cm
+  \keymsg{Hai lần cộng nhưng kết quả chỉ là \textbf{6} thay vì 7. Với 14 lõi, mỗi lõi cộng 100 lần, kết quả sẽ thấp hơn 1400 rất nhiều. Cần một cách để chuỗi đọc--sửa--ghi diễn ra \textbf{không thể bị chen ngang}.}
+\end{frame}
+
+% 5 --------------------------------------------------------------------
+\begin{frame}{Phần cứng cần cung cấp gì?}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Yêu cầu}
+        \begin{itemize}
+          \item Một thao tác đọc--sửa--ghi \textbf{nguyên tử} trên word dùng chung
+          \item Đúng khi 14 lõi tranh chấp cùng lúc
+          \item Không làm treo hệ thống (deadlock, livelock)
+          \item Không đổi tập lệnh đã chốt của MIPS
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Ràng buộc từ thiết kế sẵn có}
+        \begin{itemize}
+          \item Một bus, \textbf{một giao dịch đang chờ} trong toàn hệ thống
+          \item Bus trả lời sau 1 chu kỳ; RAM ghi ở cạnh phản hồi
+          \item Chỉ truy cập theo word căn lề 4 byte
+          \item Chỉ một bộ điều khiển giao dịch: \sig{bus_ctrl}
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 6 --------------------------------------------------------------------
+\begin{frame}{Chọn cơ chế đồng bộ}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{2.8cm}L{2.4cm}L{4.3cm}L{3.0cm}}
+    \toprule
+    \hd{Cơ chế} & \hd{Có trong} & \hd{Cách hoạt động} & \hd{Đánh giá} \\
+    \midrule
+    Test-and-set, swap & x86, ARMv5 & một lệnh vừa đọc vừa ghi, khóa bus & không có trong MIPS \\
+    Compare-and-swap & x86 & ghi nếu giá trị còn như cũ & không có trong MIPS; lỗi ABA \\
+    AMO & RISC-V & bus đọc--tính--ghi trọn vẹn & không có trong MIPS \\
+    \rowcolor{accentsoft}\textbf{LL/SC} & \textbf{MIPS}, ARM, RISC-V & đọc có đánh dấu; ghi chỉ khi chưa ai ghi xen vào & \textbf{chọn} \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.25cm
+  \begin{itemize}\small
+    \item LL/SC là cơ chế \textbf{chuẩn của MIPS}, MARS dịch được: chương trình chạy được cả trên MARS lẫn mạch.
+    \item Không cần khóa bus qua nhiều chu kỳ: hợp với bus một giao dịch sẵn có.
+    \item Mọi phép nguyên tử khác (cộng, đổi chỗ, khóa) viết được bằng vòng lặp \sig{ll}/\sig{sc}.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\subsection{Ngữ nghĩa LL/SC}
+% =====================================================================
+
+% 7 --------------------------------------------------------------------
+\begin{frame}{\sig{ll} và \sig{sc} làm gì?}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{\sig{ll rt, off(rs)} \textperiodcentered\ Load-Linked}
+        \begin{itemize}
+          \item Đọc word tại \sig{rs + off} vào \sig{rt}.
+          \item Đồng thời \textbf{đặt reservation} cho lõi này trên word đó: ``tôi đang theo dõi word này''.
+          \item \sig{ll} lần hai sang word khác thì reservation \textbf{chuyển} sang word mới.
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}{\sig{sc rt, off(rs)} \textperiodcentered\ Store-Conditional}
+        \begin{itemize}
+          \item Reservation của lõi còn hiệu lực và đúng word: \textbf{ghi} \sig{rt}, trả \sig{rt = 1}.
+          \item Ngược lại: \textbf{không ghi}, trả \sig{rt = 0}.
+          \item Dù thành công hay không, reservation của lõi đó \textbf{bị tiêu}.
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.2cm
+  \keymsg{Reservation bị xóa khi \textbf{bất kỳ lõi nào} (kể cả chính nó) ghi thành công vào word đó. Vì vậy \sig{sc} thành công nghĩa là: từ lúc \sig{ll} tới giờ, word chưa bị ai ghi.}
+\end{frame}
+
+% 8 --------------------------------------------------------------------
+\begin{frame}{Ví dụ: hai lõi cùng cộng 1 vào biến A}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \foreach \x/\t in {0/Lõi 0,5/{Bus + reservation (A = 5)},10/Lõi 1} {
+      \node[blkacc,minimum width=3.2cm,font=\small\bfseries] at (\x,0) {\t};
+      \draw[line,dashed,line width=0.8pt] (\x,-0.35) -- (\x,-5.0);
+    }
+    \draw[arr] (0,-0.75) -- (5,-0.75) node[midway,above,font=\scriptsize\bfseries] {(1) \sig{ll A}};
+    \node[lab,anchor=west] at (5.15,-1.05) {res0 = A; trả 5};
+    \draw[arr] (10,-1.55) -- (5,-1.55) node[midway,above,font=\scriptsize\bfseries] {(2) \sig{ll A}};
+    \node[lab,anchor=east] at (4.85,-1.85) {res1 = A; trả 5};
+    \draw[arracc,line width=1.1pt] (10,-2.45) -- (5,-2.45) node[midway,above,font=\scriptsize\bfseries,text=accent] {(3) \sig{sc 6, A}};
+    \node[lab,anchor=east,align=right] at (4.85,-2.85) {res1 hợp lệ \textrightarrow\ ghi 6, trả 1\\xóa res0 vì cùng word A};
+    \draw[arr,color=bad,line width=1.1pt] (0,-3.55) -- (5,-3.55) node[midway,above,font=\scriptsize\bfseries,text=bad] {(4) \sig{sc 6, A}};
+    \node[lab,anchor=west] at (5.15,-3.85) {res0 = 0 \textrightarrow\ không ghi, trả 0};
+    \draw[arr] (0,-4.45) -- (5,-4.45) node[midway,above,font=\scriptsize\bfseries] {(5) thử lại: \sig{ll A}, \sig{sc 7, A}};
+    \node[lab,anchor=west] at (5.15,-4.75) {thành công \textrightarrow\ A = 7};
+  \end{tikzpicture}
+  \vskip0.1cm
+  \small Kết quả \textbf{A = 7}: cả hai lần cộng đều được ghi nhận. Lõi thua chỉ mất thêm một vòng thử lại.
+\end{frame}
+
+% 9 --------------------------------------------------------------------
+\begin{frame}{Quy tắc reservation (hợp đồng baseline v1)}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{4.1cm}L{3.3cm}L{3.3cm}C{1.9cm}}
+    \toprule
+    \hd{Giao dịch của lõi \sig{i} tại word A} & \hd{Reservation lõi \sig{i}} & \hd{Lõi khác giữ A} & \hd{Ghi RAM} \\
+    \midrule
+    \sig{lw} & không đổi & không đổi & không \\
+    \sig{ll} & đặt / chuyển sang A & không đổi & không \\
+    \sig{sw} & xóa nếu đang giữ A & \textbf{xóa} & có \\
+    \sig{sc}, reservation khớp & xóa & \textbf{xóa} & có, trả 1 \\
+    \sig{sc}, không khớp & xóa & không đổi & không, trả 0 \\
+    Giao dịch lỗi (lệch căn lề, ngoài vùng) & không đổi & không đổi & không \\
+    Reset & xóa hết & xóa hết & không \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.2cm
+  {\small So sánh theo \textbf{word} (địa chỉ \sig{[31:2]}, 30 bit). Nguồn: \sig{docs/architecture/ll_sc_protocol.md}.}
+\end{frame}
+
+% 10 -------------------------------------------------------------------
+\begin{frame}{Viết phép nguyên tử bằng \sig{ll}/\sig{sc}}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\footnotesize,
+        title={Cộng nguyên tử},coltitle=accent,colbacktitle=panel,fonttitle=\small\bfseries\sffamily]
+        \textcolor{accent}{add\_loop:}\\
+        \ \ ll    \$t0, 0(\$s0)\\
+        \ \ addiu \$t0, \$t0, 1\\
+        \ \ sc    \$t0, 0(\$s0)\\
+        \ \ beq   \$t0, \$zero, add\_loop
+      \end{tcolorbox}
+      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\footnotesize,
+        title={Đổi chỗ nguyên tử},coltitle=accent,colbacktitle=panel,fonttitle=\small\bfseries\sffamily]
+        \textcolor{accent}{swap:}\\
+        \ \ ll    \$t0, 0(\$s0)\ \ \textcolor{muted}{\# giá trị cũ}\\
+        \ \ addu  \$t1, \$s6, \$zero\\
+        \ \ sc    \$t1, 0(\$s0)\\
+        \ \ beq   \$t1, \$zero, swap
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Mẫu chung: \sig{ll} \textrightarrow\ tính giá trị mới \textrightarrow\ \sig{sc} \textrightarrow\ \sig{sc} trả 0 thì \textbf{làm lại}.
+        \item OR / AND nguyên tử: thay \sig{addiu} bằng \sig{or} / \sig{and}.
+        \item Thay được toàn bộ nhóm lệnh AMO của kế hoạch RISC-V cũ, chỉ với 4--5 lệnh.
+        \item Tất cả chỉ dùng lệnh trong tập lệnh 29 lệnh của dự án.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 11 -------------------------------------------------------------------
+\begin{frame}{Spinlock: bảo vệ một vùng găng}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\footnotesize]
+        \textcolor{accent}{acquire:}\\
+        \ \ ll    \$t0, 0(\$s0)\ \ \ \ \textcolor{muted}{\# đọc khóa}\\
+        \ \ bne   \$t0, \$zero, acquire\\
+        \ \ addiu \$t0, \$zero, 1\\
+        \ \ sc    \$t0, 0(\$s0)\ \ \ \ \textcolor{muted}{\# thử chiếm}\\
+        \ \ beq   \$t0, \$zero, acquire\\
+        \ \ \textcolor{muted}{\# --- vùng găng: lw / addiu / sw ---}\\
+        \ \ sw    \$zero, 0(\$s0)\ \ \textcolor{muted}{\# nhả khóa}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item Khóa = 0 là rảnh, 1 là đang bị giữ.
+        \item Chỉ một \sig{sc} chiếm được khóa; các lõi khác quay lại chờ.
+        \item Bên trong vùng găng có thể dùng \sig{lw/sw} thường.
+        \item Chương trình kiểm thử có thêm biến \sig{owner} để \textbf{phát hiện} nếu hai lõi cùng ở trong vùng găng.
+        \item Quy tắc: luôn nhả khóa trước \sig{syscall}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\subsection{Thiết kế phần cứng}
+% =====================================================================
+
+% 12 -------------------------------------------------------------------
+\begin{frame}{Chia thành hai module}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blk,draw=ink,line width=1pt,minimum width=11.6cm,minimum height=4.0cm] (bc) at (0,0) {};
+    \node[font=\small\bfseries,anchor=north west] at (bc.north west) {\ \sig{bus_ctrl} \muted{(Task 2: nhận yêu cầu, giữ chủ giao dịch, trả lời)}};
+    \node[blksig,minimum width=3.8cm,minimum height=1.7cm,align=center] (ctl) at (-3.5,-0.25)
+      {\textbf{\sig{ll_sc_controller}}\\[2pt]{\scriptsize mạch tổ hợp thuần}\\{\scriptsize quyết định trong chu kỳ response}};
+    \node[blksig,minimum width=3.8cm,minimum height=1.7cm,align=center] (tbl) at (3.5,-0.25)
+      {\textbf{\sig{reservation_table14}}\\[2pt]{\scriptsize 14 cặp valid + địa chỉ}\\{\scriptsize cập nhật ở cạnh clock}};
+    \draw[arrsig] ([yshift=0.35cm]tbl.west) -- ([yshift=0.35cm]ctl.east) node[midway,above,lab,align=center] {\sig{res_valid}\\\sig{res_word_addr}};
+    \draw[arrsig] ([yshift=-0.35cm]ctl.east) -- ([yshift=-0.35cm]tbl.west) node[midway,below,lab] {set / clr / inv};
+    \draw[arr] (ctl.south) -- ++(0,-0.75) node[below,lab] {\sig{sc_success}, \sig{ram_we_allow}};
+  \end{tikzpicture}
+  \vskip0.25cm
+  \begin{itemize}\small
+    \item \textbf{Tách quyết định khỏi lưu trữ}: phần quyết định không có clock nên kiểm thử được \textbf{mọi tổ hợp} đầu vào.
+    \item \textbf{Không có bộ điều khiển thứ hai}: cả hai module nằm trong \sig{bus_ctrl}, nên LL/SC luôn được xếp thứ tự cùng mọi giao dịch khác.
+  \end{itemize}
+\end{frame}
+
+% 13 -------------------------------------------------------------------
+\begin{frame}{\sig{reservation_table14}: bảng ghi nhớ}
+  \begin{columns}[c]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \small
+      \begin{tabular}{C{1.1cm}C{1.2cm}L{2.8cm}}
+        \hd{Lõi} & \hd{valid} & \hd{word đang giữ} \\
+        0 & \cs{1} & \sig{0x04004000} (A) \\
+        1 & \cellcolor{panel}\muted{0} & \muted{--} \\
+        2 & \cs{1} & \sig{0x04004000} (A) \\
+        3 & \cs{1} & \sig{0x04004001} (B) \\
+        \muted{\dots} & \muted{\dots} & \muted{\dots} \\
+        13 & \cellcolor{panel}\muted{0} & \muted{--} \\
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\small
+        \item 14 bit \sig{res_valid} và 14 địa chỉ word 30 bit (xếp liền thành bus 420 bit).
+        \item Ba lệnh vào từ bộ quyết định:
+        \begin{itemize}
+          \item \textbf{set}: lõi vừa \sig{ll}, ghi nhớ word
+          \item \textbf{clr}: lõi vừa \sig{sc}, xóa của nó
+          \item \textbf{inv}: word vừa bị ghi, xóa \textbf{mọi} lõi giữ word đó
+        \end{itemize}
+        \item Trạng thái được đưa ra cổng để testbench và GTKWave xem trực tiếp.
+        \item Có tham số \sig{N_CORES}, mặc định 14.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 14 -------------------------------------------------------------------
+\begin{frame}{Cập nhật bảng mỗi cạnh clock}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\scriptsize]
+        \textcolor{accent}{always} @(\textcolor{accent}{posedge} clk)\\
+        \ \ \textcolor{accent}{if} (reset) res\_valid <= 0;\\
+        \ \ \textcolor{accent}{else for} (i = 0; i < N\_CORES; i = i + 1) \textcolor{accent}{begin}\\
+        \ \ \ \ \textcolor{muted}{// 1. word bị ghi}\\
+        \ \ \ \ \textcolor{accent}{if} (inv\_en \&\& res\_valid[i] \&\&\\
+        \ \ \ \ \ \ \ \ res\_word\_addr[i] == inv\_addr)\\
+        \ \ \ \ \ \ res\_valid[i] <= 0;\\
+        \ \ \ \ \textcolor{muted}{// 2. lõi i vừa sc}\\
+        \ \ \ \ \textcolor{accent}{if} (clr\_en \&\& clr\_core == i)\\
+        \ \ \ \ \ \ res\_valid[i] <= 0;\\
+        \ \ \ \ \textcolor{muted}{// 3. lõi i vừa ll}\\
+        \ \ \ \ \textcolor{accent}{if} (set\_en \&\& set\_core == i) ...\\
+        \ \ \textcolor{accent}{end}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}\small
+        \item Vòng \sig{for} tạo \textbf{14 bản mạch song song}, mỗi bản lo một lõi, kèm 14 bộ so sánh 30 bit.
+        \item Quy tắc đứng sau thắng: set > clr > inv. Thực tế một giao dịch không bao giờ bật set cùng lúc với clr hay inv.
+        \item Mã lõi 14, 15 không khớp ô nào nên bị bỏ qua.
+        \item Reset đồng bộ thắng mọi cập nhật.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 15 -------------------------------------------------------------------
+\begin{frame}{Trạng thái reservation của một lõi}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blkacc,rounded corners=8pt,minimum width=3cm,minimum height=1.3cm,font=\small\bfseries] (inv) at (0,0) {INVALID\\{\scriptsize\mdseries valid = 0}};
+    \node[blksig,rounded corners=8pt,minimum width=3cm,minimum height=1.3cm,font=\small\bfseries] (val) at (7,0) {VALID(A)\\{\scriptsize\mdseries giữ word A}};
+    \draw[arr,line width=1.1pt] ([yshift=0.3cm]inv.east) -- ([yshift=0.3cm]val.west) node[midway,above,font=\scriptsize] {\sig{ll A} của lõi này};
+    \draw[arr,line width=1.1pt] ([yshift=-0.3cm]val.west) -- ([yshift=-0.3cm]inv.east) node[midway,below,font=\scriptsize,align=center] {\sig{sc} bất kỳ của lõi này\\hoặc có ghi thành công vào A};
+    \draw[arr,line width=1.1pt] (val.north) .. controls +(0.6,1.4) and +(-0.6,1.4) .. ([xshift=0.9cm]val.north) node[pos=0.5,above,font=\scriptsize] {\sig{ll B}: chuyển sang B};
+    \draw[arr] (-2.6,-1.4) -- (inv.south west) node[pos=0,below,lab] {reset};
+  \end{tikzpicture}
+  \vskip0.4cm
+  \small Ghi vào word khác A và mọi \sig{lw} không làm đổi trạng thái. Trạng thái VALID không bắt ai phải chờ, nên bảng không thể gây treo.
+\end{frame}
+
+% 16 -------------------------------------------------------------------
+\begin{frame}{\sig{ll_sc_controller}: năm phương trình}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=5pt,bottom=5pt,fontupper=\ttfamily\scriptsize]
+        active      = txn\_commit \&\& !txn\_error;\\
+        owner\_match = owner < 14 \&\& res\_valid[owner]\\
+        \ \ \ \ \ \ \ \ \ \ \ \ \ \ \&\& res\_word\_addr[owner] == addr;\\[4pt]
+        \textcolor{accent}{sc\_success}   = active \&\& sc \&\& owner\_match;\\
+        \textcolor{accent}{ram\_we\_allow} = active \&\& write \&\& (!sc || sc\_success);\\
+        \textcolor{accent}{tbl\_set\_en}   = active \&\& ll;\\
+        \textcolor{accent}{tbl\_clr\_en}   = active \&\& sc;\\
+        \textcolor{accent}{tbl\_inv\_en}   = ram\_we\_allow;
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item \textbf{Không có clock}: chỉ toàn \sig{assign}.
+        \item \sig{sc} chỉ thành công khi \textbf{chính lõi gửi} giữ đúng word đó.
+        \item \sig{sw} luôn được ghi; \sig{sc} chỉ ghi khi thành công.
+        \item Xóa theo địa chỉ chỉ khi RAM \textbf{thật sự} được ghi: \sig{sc} thất bại không làm hỏng reservation của lõi khác.
+        \item Giao dịch lỗi: mọi đầu ra bằng 0.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 17 -------------------------------------------------------------------
+\begin{frame}{Bảng quyết định cho từng loại giao dịch}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{4.0cm}C{2.0cm}C{2.0cm}C{1.3cm}C{1.3cm}C{1.3cm}}
+    \toprule
+    \hd{Giao dịch (không lỗi)} & \hd{sc\_success} & \hd{Ghi RAM} & \hd{set} & \hd{clr} & \hd{inv} \\
+    \midrule
+    \sig{lw} & 0 & -- & 0 & 0 & 0 \\
+    \sig{ll} & 0 & -- & \textbf{1} & 0 & 0 \\
+    \sig{sw} & 0 & \textbf{có} & 0 & 0 & \textbf{1} \\
+    \sig{sc}, reservation khớp & \textbf{1} & \textbf{có} & 0 & \textbf{1} & \textbf{1} \\
+    \sig{sc}, không khớp & 0 & -- & 0 & \textbf{1} & 0 \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.3cm
+  \keymsg{Mỗi giao dịch chỉ cần một lần tra bảng và một lần cập nhật. Toàn bộ quyết định nằm gọn trong \textbf{một chu kỳ}.}
+\end{frame}
+
+% 18 -------------------------------------------------------------------
+\begin{frame}{Gắn vào \sig{bus_ctrl}}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blk,minimum width=3.4cm,minimum height=1.9cm,align=center,font=\scriptsize] (cap) at (0,0)
+      {\textbf{giao dịch đã chốt}\\\sig{active_owner}\\\sig{active_ll / sc / write}\\\sig{active_addr}, \sig{active_err}};
+    \node[blksig,minimum width=3.0cm,minimum height=1.9cm,align=center,font=\scriptsize] (ctl) at (4.6,0)
+      {\textbf{\sig{ll_sc_controller}}};
+    \node[blksig,minimum width=3.0cm,minimum height=1.0cm,font=\scriptsize] (tbl) at (4.6,-2.2) {\textbf{\sig{reservation_table14}}};
+    \node[blk,minimum width=2.6cm,font=\scriptsize] (ram) at (10.0,0.6) {RAM: \sig{ram_wr_en}};
+    \node[blk,minimum width=2.6cm,font=\scriptsize] (rsp) at (10.0,-0.6) {\sig{rsp_sc_success}};
+    \draw[arr] (cap.east) -- (ctl.west) node[midway,above,lab] {\sig{txn_*}};
+    \draw[arrsig] ([xshift=-0.4cm]tbl.north) -- ([xshift=-0.4cm]ctl.south) node[midway,left,lab] {\sig{res_*}};
+    \draw[arrsig] ([xshift=0.4cm]ctl.south) -- ([xshift=0.4cm]tbl.north) node[midway,right,lab] {\sig{tbl_*}};
+    \draw[arracc] ([yshift=0.4cm]ctl.east) -- (ram.west) node[midway,above,lab] {\sig{ram_we_allow}};
+    \draw[arracc] ([yshift=-0.4cm]ctl.east) -- (rsp.west) node[midway,below,lab] {\sig{sc_success}};
+  \end{tikzpicture}
+  \vskip0.3cm
+  \begin{itemize}\small
+    \item \sig{txn_commit} chỉ bằng 1 trong \textbf{chu kỳ response} của giao dịch đang phục vụ.
+    \item Ghi RAM của \sig{bus_ctrl} lấy thẳng từ \sig{ram_we_allow}: \sig{sc} thất bại không bao giờ ghi.
+    \item Đã tích hợp vào \sig{main} và được kiểm tra bởi \sig{tb_bus_ctrl} (nhóm T4a--T4e) của Task 2.
+  \end{itemize}
+\end{frame}
+
+% 19 -------------------------------------------------------------------
+\begin{frame}{Một giao dịch \sig{sc} theo từng chu kỳ}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \def\cw{2.6}
+    \fill[signalsoft] (2.2+\cw,0.25) rectangle (2.2+2*\cw,-4.45);
+    \foreach \i in {0,...,3} { \draw[line,dashed] (2.2+\i*\cw,0.25) -- (2.2+\i*\cw,-4.45); }
+    \foreach \i/\t in {0/C1,1/{C2 \textperiodcentered\ response},2/C3} { \node[lab] at (2.2+\i*\cw+\cw/2,0.45) {\t}; }
+    % cạnh clock quan trọng: vẽ trước để các sườn tín hiệu nằm đè lên
+    \draw[accent!60,line width=0.9pt] (2.2+\cw,0.25) -- (2.2+\cw,-4.45);
+    \node[font=\tiny\bfseries,text=accent,anchor=north] at (2.2+\cw,-4.5) {bus nhận yêu cầu};
+    \draw[accent!60,line width=0.9pt] (2.2+2*\cw,0.25) -- (2.2+2*\cw,-4.45);
+    \node[font=\tiny\bfseries,text=accent,anchor=north] at (2.2+2*\cw,-4.5) {RAM ghi + bảng cập nhật};
+    \node[lab,anchor=east] at (2,-0.2) {\sig{clk}};
+    \draw[muted,line width=0.8pt] (2.2,-0.4) \foreach \i in {0,...,2} { -- ++(0,0.4) -- ++(\cw/2,0) -- ++(0,-0.4) -- ++(\cw/2,0) };
+    % mức cao/thấp mỗi hàng cách nhau 0.4; sườn hơi nghiêng 0.08 cho dễ nhìn
+    \node[lab,anchor=east] at (2,-0.95) {\sig{req_valid[3]}};
+    \draw[signal,line width=1.3pt] (2.2,-0.75) -- ++(\cw,0) -- ++(0.08,-0.4) -- (2.2+3*\cw,-1.15);
+    \node[lab,anchor=east] at (2,-1.65) {\sig{txn_commit}};
+    \draw[signal,line width=1.3pt] (2.2,-1.85) -- ++(\cw,0) -- ++(0.08,0.4) -- (2.2+2*\cw,-1.45) -- ++(0.08,-0.4) -- (2.2+3*\cw,-1.85);
+    \node[lab,anchor=east] at (2,-2.35) {\sig{sc_success}};
+    \draw[signal,line width=1.3pt] (2.2,-2.55) -- ++(\cw,0) -- ++(0.08,0.4) -- (2.2+2*\cw,-2.15) -- ++(0.08,-0.4) -- (2.2+3*\cw,-2.55);
+    \node[lab,anchor=east] at (2,-3.1) {Mem[A]};
+    \draw[signal,line width=1pt] (2.2,-2.9) -- (2.2+2*\cw-0.1,-2.9) -- (2.2+2*\cw+0.1,-3.3) -- (2.2+3*\cw,-3.3);
+    \draw[signal,line width=1pt] (2.2,-3.3) -- (2.2+2*\cw-0.1,-3.3) -- (2.2+2*\cw+0.1,-2.9) -- (2.2+3*\cw,-2.9);
+    \node[font=\scriptsize,fill=white,inner sep=1pt] at (2.2+0.5*\cw,-3.1) {41};
+    \node[font=\scriptsize\bfseries,fill=white,inner sep=1pt] at (2.2+2.5*\cw,-3.1) {42};
+    \node[lab,anchor=east] at (2,-3.85) {\sig{res_valid[3]}};
+    \draw[signal,line width=1.3pt] (2.2,-3.65) -- (2.2+2*\cw,-3.65) -- ++(0.08,-0.4) -- (2.2+3*\cw,-4.05);
+  \end{tikzpicture}
+  \vskip0.1cm
+  \small Trong chu kỳ response, mọi quyết định chỉ là \textbf{đề xuất}; tại cạnh cuối chu kỳ, RAM và bảng cùng đổi một lúc.
+\end{frame}
+
+% 20 -------------------------------------------------------------------
+\begin{frame}{Vì sao đây là thao tác nguyên tử?}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{enumerate}
+        \item Cả hệ thống chỉ có \textbf{một giao dịch} đang được phục vụ: trong chu kỳ response, bus không nhận yêu cầu nào khác.
+        \item \textbf{Kiểm tra} reservation và \textbf{ghi} RAM dùng cùng một trạng thái bảng và có hiệu lực ở \textbf{cùng một cạnh clock}.
+        \item Lần ghi trước đó (của lõi khác) đã xóa reservation ở cạnh của nó, trước khi \sig{sc} này được quyết định.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{card}{Hệ quả}
+        \begin{itemize}
+          \item Không có khe hở giữa ``kiểm tra'' và ``ghi''.
+          \item Hai \sig{sc} trên cùng word \textbf{không bao giờ} cùng thành công.
+          \item Không cần khóa bus qua nhiều chu kỳ như AMO.
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 21 -------------------------------------------------------------------
+\begin{frame}{Tiến triển: không treo, không đói}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Không livelock}
+        Trong các lõi tranh cùng một word, lõi có \sig{sc} được bus phục vụ \textbf{đầu tiên} sau \sig{ll} của nó sẽ thành công. Mỗi vòng tranh chấp luôn có ít nhất một lõi tiến lên.
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Không đói}
+        Arbiter Round-Robin: một lõi đang chờ bị vượt mặt tối đa \textbf{13 lần}. Đo trong \sig{tb_ll_sc}: đúng \textbf{13}, chạm giới hạn nhưng không vượt.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.25cm
+  \notemsg{Trường hợp duy nhất có thể treo là lỗi phần mềm: một lõi dừng khi đang giữ khóa. Testbench có watchdog để phát hiện, và chương trình phải nhả khóa trước \sig{syscall}.}
+\end{frame}
+
+% =====================================================================
+\subsection{Kiểm chứng}
+% =====================================================================
+
+% 22 -------------------------------------------------------------------
+\begin{frame}{Chiến lược kiểm chứng 4 tầng}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \foreach \y/\w/\t/\d/\c in {
+        3.0/5.0/{Hệ thống 14 lõi}/{\sig{tb_llsc_programs}: 5 chương trình trên \sig{system_top} thật}/accent,
+        2.0/7.0/{Tích hợp với bus thật}/{\sig{tb_bus_ctrl} T4a--T4e (Task 2)}/accent,
+        1.0/9.0/{Tích hợp có tranh chấp}/{\sig{tb_ll_sc}: 13 kịch bản + 14 requester + 4 bộ giám sát}/signal,
+        0.0/11.0/{Đơn vị}/{\sig{tb_reservation_table14} \textperiodcentered\ \sig{tb_ll_sc_controller}}/signal} {
+      \node[draw=\c,fill=\c!12,line width=0.9pt,minimum width=\w cm,minimum height=0.82cm,align=center,font=\scriptsize]
+        at (0,\y) {\textbf{\t}\ \textperiodcentered\ \d};
+    }
+    \draw[arr,line width=1.1pt] (6.3,-0.3) -- (6.3,3.3) node[pos=0.5,right,lab,align=left] {gần thực tế\\hơn};
+  \end{tikzpicture}
+  \vskip0.3cm
+  \small Mọi testbench dừng bằng \sig{$fatal} (mã thoát khác 0) khi sai; có thể xuất dạng sóng cho GTKWave. Chạy tất cả: \texttt{.\textbackslash scripts\textbackslash run\_llsc\_tests.ps1}.
+\end{frame}
+
+% 23 -------------------------------------------------------------------
+\begin{frame}{Tầng 1a: \sig{tb_reservation_table14}}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \small
+      \rowcolors{2}{white}{panel}
+      \begin{tabular}{L{1.3cm}L{5.6cm}}
+        \toprule
+        \hd{Nhóm} & \hd{Kiểm tra} \\
+        \midrule
+        T01 & reset xóa sạch bảng \\
+        T02--03 & \sig{ll} đặt; \sig{ll} lần hai chuyển word \\
+        T04--06 & \sig{sc} thành công / thất bại / lặp lại \\
+        T07--09 & \sig{sw} của lõi khác và của chính lõi; ô đã xóa không sống lại \\
+        T10--12 & tranh chấp; mã lõi 14/15; 14 lõi giữ 14 word \\
+        T13 & reset thắng cập nhật cùng lúc \\
+        T14 & \textbf{5000 chu kỳ ngẫu nhiên} so với mô hình tham chiếu \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \bignum{5089}{lần kiểm tra, tất cả PASS}
+      \vskip0.2cm
+      \begin{itemize}\small
+        \item Kịch bản viết tay so với giá trị kỳ vọng ghi sẵn.
+        \item Phần ngẫu nhiên so \textbf{từng chu kỳ} với một bảng tham chiếu viết bằng mã thường.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 24 -------------------------------------------------------------------
+\begin{frame}{Tầng 1b: \sig{tb_ll_sc_controller}}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering
+      {\fontsize{12}{14}\selectfont
+      2 \texttimes\ 2 \texttimes\ 2 \texttimes\ 2 \texttimes\ 2 \texttimes\ 16 \texttimes\ 2 \texttimes\ 2 \texttimes\ 2\par}
+      \vskip0.1cm
+      {\scriptsize\color{muted} commit \textperiodcentered\ lỗi \textperiodcentered\ write \textperiodcentered\ ll \textperiodcentered\ sc \textperiodcentered\ mã lõi \textperiodcentered\ valid \textperiodcentered\ khớp địa chỉ \textperiodcentered\ lõi khác\par}
+      \vskip0.2cm
+      {\fontsize{26}{30}\selectfont\bfseries\color{accent} = 4096\par}
+      {\small tổ hợp đầu vào, \textbf{vét cạn}\par}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item Bộ quyết định là mạch tổ hợp, nên thử được \textbf{mọi} tổ hợp đầu vào: không bỏ sót trường hợp nào.
+        \item Với mỗi tổ hợp, giá trị kỳ vọng được tính lại độc lập từ 5 phương trình trong tài liệu.
+        \item Thêm 10 ca viết tay theo bảng quyết định ở phần thiết kế.
+        \item \textbf{4106} lần kiểm tra, tất cả PASS.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 25 -------------------------------------------------------------------
+\begin{frame}{Tầng 2: \sig{tb_ll_sc} -- 13 kịch bản có hướng}
+  \centering
+  \footnotesize
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{0.9cm}L{6.3cm}L{5.3cm}}
+    \toprule
+    \hd{Mã} & \hd{Kịch bản} & \hd{Kỳ vọng} \\
+    \midrule
+    D1 & \sig{sc} khi chưa \sig{ll} & thất bại, không ghi \\
+    D2--D3 & \sig{ll} rồi \sig{sc}; \sig{sc} lặp lại & thành công; lần sau thất bại \\
+    D4 & lõi khác \sig{sw} xen giữa \sig{ll} và \sig{sc} & thất bại, giữ giá trị của \sig{sw} \\
+    D5 & hai lõi cùng \sig{ll}, lần lượt \sig{sc} & lõi đầu thắng, lõi sau thua \\
+    D6 & lõi khác ghi vào \textbf{word khác} & vẫn thành công \\
+    D7 & \sig{ll A} rồi \sig{ll B}, \sig{sc A} & thất bại \\
+    D8 & chính lõi \sig{sw} rồi \sig{sc} & thất bại \\
+    D9 & giao dịch lỗi xen vào & reservation và RAM không đổi \\
+    D10 & reset giữa \sig{ll} và \sig{sc} & thất bại; RAM giữ nguyên \\
+    D11 & hai \sig{sc} gửi \textbf{cùng một chu kỳ} & đúng một lõi thắng \\
+    D12 & cả 14 lõi gửi \sig{ll} cùng lúc & 14 reservation \\
+    D13 & lõi còn địa chỉ cũ, lõi khác đang giữ hợp lệ & vẫn thất bại \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% 26 -------------------------------------------------------------------
+\begin{frame}{Tầng 2: tranh chấp thật và 4 bộ giám sát}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{card}{Tranh chấp với ``agent''}
+        Mỗi agent giả lập một lõi chạy vòng \sig{ll} \textrightarrow\ \sig{sc} \textrightarrow\ thử lại, với khoảng nghỉ ngẫu nhiên.
+        \begin{itemize}
+          \item 2 lõi \texttimes\ 60 lần \textrightarrow\ bộ đếm = \textbf{120}
+          \item 14 lõi \texttimes\ 25 lần \textrightarrow\ bộ đếm = \textbf{350}
+          \item 2402 lần \sig{sc} thất bại được thử lại
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{card}{Chạy suốt mọi chu kỳ}
+        \begin{itemize}
+          \item \textbf{Giao thức}: \sig{req_ready} tối đa 1 lõi; trả lời đúng chủ sau 1 chu kỳ
+          \item \textbf{Mô hình độc lập}: so \sig{sc_success}, quyền ghi và cả bảng
+          \item \textbf{Nguyên tử}: \sig{sc} thành công \textrightarrow\ word chưa đổi kể từ \sig{ll}
+          \item \textbf{Công bằng}: bị vượt mặt $\leq$ 13 lần
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.15cm
+  \centering\small \textbf{5803} lần kiểm tra, 5773 giao dịch, tất cả PASS.
+\end{frame}
+
+% 27 -------------------------------------------------------------------
+\begin{frame}{Tầng 4: chương trình thật trên 14 lõi}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{2.4cm}L{6.6cm}L{4.0cm}}
+    \toprule
+    \hd{Chương trình} & \hd{Mỗi lõi làm (K = 100)} & \hd{Bất biến kiểm tra (N = 14)} \\
+    \midrule
+    \sig{atomic_add} & cộng 1 vào biến chung & \sig{counter = 1400} \\
+    \sig{atomic_swap} & đổi chỗ 100 giá trị riêng vào một word & tổng và XOR khớp công thức \\
+    \sig{atomic_or} & bật bit của mình & \sig{flags = 0x3FFF} \\
+    \sig{atomic_and} & xóa bit của mình & \sig{flags = 0xFFFFC000} \\
+    \sig{spinlock} & khóa, cộng không nguyên tử, nhả khóa & \sig{counter = 1400}, \sig{errors = 0} \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.25cm
+  \begin{itemize}\small
+    \item Chạy trên \sig{system_top} thật: 14 core + \sig{bus_ctrl} + RAM. Mỗi lõi tự lấy mã lõi bằng \sig{mfc0 $15}.
+    \item Kiểm tra thêm: đúng \textbf{1400} lần \sig{sc} thành công, mọi lõi \sig{done}, không lõi nào \sig{fault}.
+    \item Cả 5 chương trình cũng chạy trên MARS (1 lõi) và khớp từng giá trị tính tay.
+  \end{itemize}
+\end{frame}
+
+% 28 -------------------------------------------------------------------
+\begin{frame}{Testbench có thật sự bắt được lỗi không?}
+  \centering
+  \small Cố ý cài lỗi vào bản sao RTL, chạy lại testbench, xem có báo FAIL không:
+  \vskip0.2cm
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{4.3cm}L{6.1cm}C{2.2cm}}
+    \toprule
+    \hd{Testbench} & \hd{Ví dụ lỗi cài vào} & \hd{Bắt được} \\
+    \midrule
+    \sig{tb_reservation_table14} & đảo ưu tiên, xóa nhầm lõi, mã 14/15 trỏ vào lõi thật, xóa không so địa chỉ… & \yes\ 6 / 6 \\
+    \sig{tb_ll_sc_controller} & \sig{sc} không so địa chỉ, \sig{sc} thất bại vẫn ghi, dùng reservation lõi khác… & \yes\ 7 / 7 \\
+    \sig{tb_ll_sc} & các lỗi trên khi chạy tích hợp & \yes\ 6 / 6 \\
+    \sig{tb_llsc_programs} & \sig{sc} luôn thành công & \yes\ \sig{1400} \textrightarrow\ \sig{100} \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.25cm
+  \notemsg{Lần đầu \sig{tb_ll_sc} \textbf{để lọt} một lỗi: \sig{sc} dùng nhầm reservation của lõi khác khi địa chỉ cũ vẫn còn lưu. Kịch bản D13 được thêm để bắt nó. Đây là lý do phải kiểm tra chính testbench.}
+\end{frame}
+
+% 29 -------------------------------------------------------------------
+\begin{frame}{Kết quả regression Task 3}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \small
+      \rowcolors{2}{white}{panel}
+      \begin{tabular}{L{4.9cm}L{2.2cm}C{0.8cm}}
+        \toprule
+        \hd{Testbench} & \hd{Số liệu} & \hd{KQ} \\
+        \midrule
+        \sig{tb_ll_sc_controller} & 4106 kiểm tra & \yes \\
+        \sig{tb_reservation_table14} & 5089 kiểm tra & \yes \\
+        \sig{tb_bus_ctrl} (T4a--T4e) & bus thật & \yes \\
+        \sig{tb_ll_sc} & 5803 kiểm tra & \yes \\
+        \sig{tb_llsc_programs} \texttimes\ 5\newline
+        {\scriptsize\muted{add, swap, or, and, spinlock}} & 5 test, 14 lõi & \yes \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=6pt,right=6pt,top=5pt,bottom=5pt,
+        fontupper=\ttfamily\scriptsize\color{white}]
+        PS> .\textbackslash scripts\textbackslash run\_llsc\_tests.ps1\\[3pt]
+        ========================\\
+        \textcolor{accentsoft}{Task 3 Summary: 9 passed, 0 failed}\\
+        ========================
+      \end{tcolorbox}
+      \vskip0.15cm
+      \bignum{9 / 9}{PASS \textperiodcentered\ Icarus Verilog 12}
+      {\scriptsize\muted{5 test chương trình nằm trên nhánh \sig{dev/sang}, đang chờ merge.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\subsection{Kết quả và kết luận}
+% =====================================================================
+
+% 30 -------------------------------------------------------------------
+\begin{frame}{Số liệu 5 chương trình trên 14 lõi}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        % \w = \v / 18109 * 4.4 tính sẵn (pgfmath không nhận số > 16383)
+        \foreach \i/\n/\v/\w in {0/atomic\_add/9100/2.211,1/atomic\_swap/10585/2.572,2/atomic\_or/6175/1.500,3/atomic\_and/6175/1.500,4/spinlock/18109/4.400} {
+          \node[font=\scriptsize\ttfamily,anchor=east] at (2.1,-\i*0.72) {\n};
+          \fill[signal] (2.2,-\i*0.72-0.24) rectangle ++(\w,0.48);
+          \node[font=\scriptsize,anchor=west] at (2.25+\w,-\i*0.72) {\v};
+        }
+        \node[font=\scriptsize\bfseries,text=signal,anchor=west] at (0,0.62) {số lần \sig{sc} thất bại (để có 1400 lần thành công)};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      \rowcolors{2}{white}{panel}
+      \begin{tabular}{L{2.4cm}R{1.6cm}R{1.4cm}}
+        \toprule
+        \hd{Chương trình} & \hd{Chu kỳ} & \hd{Thử/ lần} \\
+        \midrule
+        \sig{atomic_or} & 32\,324 & 5,4 \\
+        \sig{atomic_and} & 32\,325 & 5,4 \\
+        \sig{atomic_add} & 45\,454 & 7,5 \\
+        \sig{atomic_swap} & 48\,038 & 8,6 \\
+        \sig{spinlock} & 315\,035 & 13,9 \\
+        \bottomrule
+      \end{tabular}
+      \vskip0.1cm
+      {\scriptsize\muted{Thử/lần = (thành công + thất bại) / thành công.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 31 -------------------------------------------------------------------
+\begin{frame}{Đọc số liệu: cái giá của tranh chấp}
+  \begin{itemize}
+    \item Mọi chương trình đều \textbf{đúng}: tranh chấp chỉ làm chậm, không làm sai.
+    \item Khi 14 lõi cùng nhắm \textbf{một word}, trung bình mỗi lần cập nhật thành công cần \textbf{5--9 lần thử}.
+    \item \sig{spinlock} chậm hơn \sig{atomic_add} khoảng \textbf{7 lần} (315 nghìn so với 45 nghìn chu kỳ), vì:
+      \begin{itemize}
+        \item lõi đang chờ liên tục gửi \sig{ll} kiểm tra khóa, chiếm bus;
+        \item vùng găng gồm 3 truy cập bus, cộng thêm lần nhả khóa.
+      \end{itemize}
+    \item Hướng cải thiện (ngoài phạm vi): chờ lùi (backoff) trước khi thử lại, dùng cộng nguyên tử thay khóa khi chỉ cần cộng.
+  \end{itemize}
+  \vskip0.1cm
+  {\scriptsize\muted{Số liệu mô phỏng RTL với bus một giao dịch, không phải tốc độ chip thật.}}
+\end{frame}
+
+% 32 -------------------------------------------------------------------
+\begin{frame}{Giới hạn hiện tại}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Đã đạt}
+        \begin{itemize}
+          \item[\yes] LL/SC đúng hợp đồng, tích hợp trong \sig{bus_ctrl}
+          \item[\yes] Nguyên tử, không livelock, không đói
+          \item[\yes] 5 phép đồng bộ chạy đúng trên 14 lõi thật
+          \item[\yes] Testbench đã được kiểm tra bằng cài lỗi
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}[colframe=signal!50,coltitle=signal]{Còn mở}
+        \begin{itemize}
+          \item[\textcolor{signal}{\ding{109}}] Reservation theo word, chỉ một word mỗi lõi
+          \item[\textcolor{signal}{\ding{109}}] Không có AMO; mọi phép nguyên tử qua vòng lặp
+          \item[\textcolor{signal}{\ding{109}}] Spinlock tốn bus khi tranh chấp cao
+          \item[\textcolor{signal}{\ding{109}}] Đối chiếu MARS chỉ với 1 lõi
+          \item[\textcolor{signal}{\ding{109}}] Nếu thêm cache, phải thiết kế lại cách xóa reservation
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 33 -------------------------------------------------------------------
+\begin{frame}{Bàn giao sang Task 4}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blksig,minimum width=3.6cm,minimum height=2.2cm,align=center] (t3) at (0,0)
+      {\textbf{Task 3 giao}\\[2pt]{\scriptsize 2 module trong \sig{bus_ctrl}}\\{\scriptsize 5 chương trình + ảnh hex}\\{\scriptsize giá trị kỳ vọng}};
+    \node[blk,draw=ink,line width=1pt,minimum width=4cm,minimum height=2.2cm,align=center] (t4) at (6.4,0)
+      {\textbf{Task 4} \textperiodcentered\ Bình\\[2pt]{\scriptsize tích hợp 14 lõi}\\{\scriptsize workload LL/SC}\\{\scriptsize metrics, trace}};
+    \draw[arr,line width=1.3pt] (t3.east) -- (t4.west) node[midway,above,lab] {\sig{rsp_sc_success}};
+  \end{tikzpicture}
+  \vskip0.4cm
+  \keymsg{Task 3 bảo đảm mọi cập nhật trên bộ nhớ dùng chung là nguyên tử. Tiếp theo, \textbf{Bình} trình bày cách ghép tất cả thành hệ thống 14 lõi và kết quả của workload tích hợp.}
+\end{frame}
+
+% =====================================================================
+\subsection{Phụ lục cho phần hỏi đáp}
+% =====================================================================
+
+% P1 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 1 -- Cổng của hai module}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      \rowcolors{2}{white}{panel}
+      \begin{tabular}{L{4.0cm}C{0.7cm}C{1.2cm}}
+        \toprule
+        \multicolumn{3}{l}{\hd{\sig{ll_sc_controller}} (tổ hợp)} \\
+        \midrule
+        \sig{txn_commit} & vào & 1 \\
+        \sig{txn_owner} & vào & 4 \\
+        \sig{txn_write / ll / sc} & vào & 1 \\
+        \sig{txn_word_addr} & vào & 30 \\
+        \sig{txn_error} & vào & 1 \\
+        \sig{res_valid}, \sig{res_word_addr} & vào & 14, 420 \\
+        \sig{sc_success}, \sig{ram_we_allow} & ra & 1 \\
+        \sig{tbl_set_en/core/addr} & ra & 1, 4, 30 \\
+        \sig{tbl_clr_en/core} & ra & 1, 4 \\
+        \sig{tbl_inv_en/addr} & ra & 1, 30 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \scriptsize
+      \rowcolors{2}{white}{panel}
+      \begin{tabular}{L{3.0cm}C{0.7cm}C{1.2cm}}
+        \toprule
+        \multicolumn{3}{l}{\hd{\sig{reservation_table14}}} \\
+        \midrule
+        \sig{clk}, \sig{reset} & vào & 1 \\
+        \sig{set_en/core/addr} & vào & 1, 4, 30 \\
+        \sig{clr_en/core} & vào & 1, 4 \\
+        \sig{inv_en/addr} & vào & 1, 30 \\
+        \sig{res_valid} & ra & 14 \\
+        \sig{res_word_addr} & ra & 420 \\
+        \bottomrule
+      \end{tabular}
+      \vskip0.2cm
+      {\scriptsize Nguồn: \sig{docs/architecture/ll_sc_protocol.md}, mục ``Module ports''.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% P2 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 2 -- Bất biến của \sig{atomic_swap}}
+  \begin{itemize}
+    \item Lõi \sig{i}, vòng \sig{r} (1..100) đổi vào token \sig{T(i,r) = ((i+1) << 16) | r} và nhận lại giá trị cũ.
+    \item Mỗi lõi cộng dồn \textbf{tổng} và \textbf{XOR} các giá trị nhận được.
+    \item Vì mọi lần đổi chỗ đều nguyên tử, các giá trị tạo thành một chuỗi liền mạch:
+  \end{itemize}
+  \vskip0.1cm
+  \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=8pt,right=8pt,top=5pt,bottom=5pt,fontupper=\ttfamily\small]
+    x\_cuối + $\sum$ old\_sum[i] = 0 + $\sum$ mọi token \ \ \textcolor{muted}{(mod 2\textsuperscript{32})}\\
+    x\_cuối $\oplus$ $\bigoplus$ old\_xor[i] = $\bigoplus$ mọi token\\
+    x\_cuối \& 0xFFFF = 100
+  \end{tcolorbox}
+  \vskip0.1cm
+  \small Với 14 lõi: tổng = \sig{0x2905142C}, XOR = 0. Mất hoặc lặp một lần đổi chỗ sẽ làm sai cả hai.
+\end{frame}
+
+% P3 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 3 -- Tranh chấp ngay trên bus thật (\sig{tb_bus_ctrl})}
+  \centering
+  \small
+  \rowcolors{2}{white}{panel}
+  \begin{tabular}{L{1.2cm}L{7.2cm}L{4.6cm}}
+    \toprule
+    \hd{Mã} & \hd{Kịch bản} & \hd{Kỳ vọng} \\
+    \midrule
+    T4a & \sig{ll} qua \sig{bus_ctrl} thật & trả đúng dữ liệu RAM \\
+    T4b & \sig{sc} có reservation & thành công, RAM được ghi \\
+    T4c & \sig{sc} lặp lại & thất bại, RAM không đổi \\
+    T4d & lõi khác \sig{sw} xen vào & thất bại, giữ giá trị \sig{sw} \\
+    T4e & \sig{ll} lỗi căn lề; hai \sig{sc} cùng lúc & reservation không đổi; đúng 1 lõi thắng \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.25cm
+  \small Kiểm tra kết nối thật giữa \sig{bus_ctrl} của Task 2 và hai module của Task 3, bổ sung cho mô hình bus trong \sig{tb_ll_sc}.
+\end{frame}
+
+% P4 -------------------------------------------------------------------
+\begin{frame}{Phụ lục 4 -- Cách chạy và tạo lại ảnh chương trình}
+  \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+    fontupper=\ttfamily\scriptsize\color{white}]
+    \textcolor{muted!40}{\# chạy toàn bộ 9 testbench của Task 3}\\
+    .\textbackslash scripts\textbackslash run\_llsc\_tests.ps1\\[4pt]
+    \textcolor{muted!40}{\# dịch lại một chương trình bằng MARS (từ thư mục gốc repo)}\\
+    java -jar ../tool/Mars.jar nc a \textbackslash\\
+    \ \ \ \ dump .text HexText programs/hex/core00/atomic\_add.hex \textbackslash\\
+    \ \ \ \ dump .data HexText build/atomic\_add\_data.hex \textbackslash\\
+    \ \ \ \ programs/asm/multicore/atomic\_add.asm\\[4pt]
+    \textcolor{muted!40}{\# xem dạng sóng một testbench}\\
+    vvp build/tb\_ll\_sc.vvp +WAVE \ \ \&\& \ \ gtkwave waves/tb\_ll\_sc.vcd
+  \end{tcolorbox}
+  \vskip0.15cm
+  \begin{itemize}\small
+    \item Đường dẫn luôn tương đối: Java và Icarus trên Windows không mở được đường dẫn có dấu tiếng Việt.
+    \item Giá trị kỳ vọng và kết quả MARS: \sig{programs/expected/multicore/README.md}.
+  \end{itemize}
+\end{frame}
