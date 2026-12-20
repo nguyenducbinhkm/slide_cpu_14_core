@@ -1,9 +1,10 @@
-This is XeTeX, Version 3.141592653-2.6-0.999998 (MiKTeX 26.5) (preloaded format=xelatex 2026.9.27)  19 DEC 2026 09:46
+This is XeTeX, Version 3.141592653-2.6-0.999998 (MiKTeX 26.5) (preloaded format=xelatex 2026.9.27)  19 DEC 2026 21:20
 entering extended mode
  restricted \write18 enabled.
+ file:line:error style messages enabled.
  %&-line parsing enabled.
-**./slide.tex
-(slide.tex
+**d:/prism/PRJ_KTMT/slide.tex
+(d:/prism/PRJ_KTMT/slide.tex
 LaTeX2e <2026-06-01>
 L3 programming layer <2026-05-26>
 (D:\MIKTEX\tex/latex/beamer\beamer.cls
@@ -1472,13 +1473,7 @@ File: fami.png Graphic file (type bmp)
 
 ] [6
 
-]
-
-LaTeX Font Warning: Font shape `TU/LatinModernMono(0)/b/n' undefined
-(Font)              using `TU/LatinModernMono(0)/m/n' instead on input line 93.
-
-
-[7
+] [7
 
 ]
 LaTeX Font Info:    Calculating math sizes for size <9.5> on input line 116.
@@ -1513,7 +1508,13 @@ LaTeX Font Warning: Font shape `OT1/cmr/m/n' in size <9.5> not available
 
 ] [11
 
-] [12
+]
+
+LaTeX Font Warning: Font shape `TU/LatinModernMono(0)/b/n' undefined
+(Font)              using `TU/LatinModernMono(0)/m/n' instead on input line 203
+.
+
+[12
 
 ] [13
 
@@ -1522,7 +1523,7 @@ LaTeX Font Warning: Font shape `OT1/cmr/m/n' in size <9.5> not available
 ] [15
 
 ]
-Overfull \hbox (27.72766pt too wide) in paragraph at lines 324--324
+Overfull \hbox (27.72766pt too wide) in paragraph at lines 325--325
  [][] 
  []
 
@@ -1533,7 +1534,7 @@ Overfull \hbox (27.72766pt too wide) in paragraph at lines 324--324
 ] [18
 
 ]
-Overfull \hbox (10.86713pt too wide) in paragraph at lines 401--401
+Overfull \hbox (10.86713pt too wide) in paragraph at lines 402--402
  [][] 
  []
 
@@ -1550,7 +1551,7 @@ Overfull \hbox (10.86713pt too wide) in paragraph at lines 401--401
 ] (slide.toc) [24
 
 ]
-Overfull \hbox (15.62447pt too wide) in paragraph at lines 523--523
+Overfull \hbox (15.62447pt too wide) in paragraph at lines 524--524
 [][]  
  []
 
@@ -1575,7 +1576,7 @@ Overfull \hbox (15.62447pt too wide) in paragraph at lines 523--523
 ] [34
 
 ]
-Overfull \hbox (36.234pt too wide) in paragraph at lines 762--762
+Overfull \hbox (36.234pt too wide) in paragraph at lines 763--763
  [][] 
  []
 
@@ -1590,22 +1591,22 @@ Overfull \hbox (36.234pt too wide) in paragraph at lines 762--762
 ] [39
 
 ]
-Overfull \hbox (7.61812pt too wide) in paragraph at lines 867--867
+Overfull \hbox (7.61812pt too wide) in paragraph at lines 868--868
 []|\TU/LatinModernMono(0)/b/n/10 tb_control_unit|  
  []
 
 
-Overfull \hbox (2.36812pt too wide) in paragraph at lines 867--867
+Overfull \hbox (2.36812pt too wide) in paragraph at lines 868--868
 []|\TU/LatinModernMono(0)/b/n/10 tb_hazard_unit|  
  []
 
 
-Overfull \hbox (3.61293pt too wide) in paragraph at lines 867--867
+Overfull \hbox (3.61293pt too wide) in paragraph at lines 868--868
 [][]  
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 867--867
+Underfull \hbox (badness 10000) in paragraph at lines 868--868
 \TU/LatinModernMono(0)/m/n/8 Tất cả kiểm thử core Phần 1 đều
  []
 
@@ -1624,17 +1625,17 @@ Underfull \hbox (badness 10000) in paragraph at lines 867--867
 ] [46
 
 ]
-Overfull \hbox (6.05806pt too wide) in paragraph at lines 1001--1001
+Overfull \hbox (6.05806pt too wide) in paragraph at lines 1002--1002
 []|\TU/LatinModernMono(0)/b/n/10 tb/unit/tb_control_unit.v|  
  []
 
 
-Overfull \hbox (0.80806pt too wide) in paragraph at lines 1001--1001
+Overfull \hbox (0.80806pt too wide) in paragraph at lines 1002--1002
 []|\TU/LatinModernMono(0)/b/n/10 tb/unit/tb_hazard_unit.v|  
  []
 
 
-Overfull \hbox (0.80806pt too wide) in paragraph at lines 1001--1001
+Overfull \hbox (0.80806pt too wide) in paragraph at lines 1002--1002
 []|\TU/LatinModernMono(0)/b/n/10 tb/integration/tb_core.v|  
  []
 
@@ -1787,15 +1788,15 @@ LaTeX Font Warning: Size substitutions with differences
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 
 Package rerunfilecheck Info: File `slide.out' has not changed.
-(rerunfilecheck)             Checksum: 476EF306CAEFC8D2125342866CA94D72;4254.
+(rerunfilecheck)             Checksum: 56774F96C4ED07E27868B87EC13B7D67;4145.
  ) 
 Here is how much of TeX's memory you used:
- 41674 strings out of 402628
- 884014 string characters out of 5446358
+ 41675 strings out of 402628
+ 884066 string characters out of 5446358
  1552837 words of memory out of 5000000
  69936 multiletter control sequences out of 15000+600000
  640036 words of font info for 165 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
- 128i,15n,123p,508b,1221s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 128i,15n,123p,524b,1221s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on slide.xdv (89 pages, 1690588 bytes).
+Output written on slide.pdf (89 pages).

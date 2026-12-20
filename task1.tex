@@ -72,20 +72,20 @@
 \begin{frame}{Ranh giới: bên trong và bên ngoài core}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[zone,draw=accent,fit={(-0.2,-2.3) (6.2,1.9)},inner sep=0pt] (zin) {};
-    \node[font=\small\bfseries,text=accent,anchor=north west] at (zin.north west) {\ Bên trong \sig{core} (Phần 1)};
-    \foreach \x/\y/\t in {0.9/1/PC + IF,2.9/1/Pipeline\\registers,4.9/1/control\_unit,
+    \node[zone,draw=accent,fit={(-0.2,-2.3) (6.2,2.15)},inner sep=0pt] (zin) {};
+    \node[font=\normalsize\bfseries,text=accent,anchor=north west,xshift=0.18cm,yshift=-0.15cm] at (zin.north west) {Bên trong core (Phần 1)};
+    \foreach \x/\y/\t in {0.9/0.8/PC + IF,2.9/0.8/Pipeline\\registers,4.9/0.8/control\_unit,
                           0.9/-0.3/regfile,2.9/-0.3/alu,4.9/-0.3/imm\_gen,
                           0.9/-1.6/hazard\_unit,2.9/-1.6/cp0\_min,4.9/-1.6/syscall\_policy} {
       \node[blkacc,minimum width=1.75cm,minimum height=0.85cm,font=\scriptsize] at (\x,\y) {\t};
     }
-    \node[zone,fit={(7.6,-2.3) (12.9,1.9)},inner sep=0pt] (zout) {};
-    \node[font=\small\bfseries,text=muted,anchor=north west] at (zout.north west) {\ Hệ thống (Phần 2--4)};
-    \foreach \x/\y/\t in {8.9/1/Instruction\\ROM,11.6/1/arbiter\_rr14,8.9/-0.3/bus\_ctrl,11.6/-0.3/shared\_data\_ram,
+    \node[zone,fit={(7.6,-2.3) (12.9,2.15)},inner sep=0pt] (zout) {};
+    \node[font=\normalsize\bfseries,text=muted,anchor=north west,xshift=0.18cm,yshift=-0.15cm] at (zout.north west) {Hệ thống (Phần 2--4)};
+    \foreach \x/\y/\t in {8.9/0.8/Instruction\\ROM,11.6/0.8/arbiter\_rr14,8.9/-0.3/bus\_ctrl,11.6/-0.3/shared\_data\_ram,
                           8.9/-1.6/reservation +\\ll\_sc\_controller,11.6/-1.6/core\_array14\\system\_top} {
       \node[blkmut,minimum width=2.2cm,minimum height=0.85cm,font=\scriptsize] at (\x,\y) {\t};
     }
-    \draw[arrsky,<->] (6.25,1) -- (7.55,1) node[midway,above,lab] {lệnh};
+    \draw[arrsky,<->] (6.25,0.8) -- (7.55,0.8) node[midway,above,lab] {lệnh};
     \draw[arrsig,<->] (6.25,-0.3) -- (7.55,-0.3) node[midway,above,lab] {data bus};
   \end{tikzpicture}
   \vskip0.15cm
@@ -122,7 +122,8 @@
 % 7 --------------------------------------------------------------------
 \begin{frame}{MIPS32 subset được hỗ trợ}
   \centering
-  \small
+  \footnotesize
+  \renewcommand{\arraystretch}{1.0}
   \rowcolors{2}{white}{panel}
   \begin{tabular}{L{2.5cm}L{6.2cm}L{4.4cm}}
     \toprule
@@ -138,8 +139,8 @@
     Hệ thống & \sig{mfc0 syscall} & Count, CoreID; \sig{syscall} = kết thúc \\
     \bottomrule
   \end{tabular}
-  \vskip0.25cm
-  \keymsg{Tổng cộng \textbf{29 lệnh}. Chương trình dùng \sig{addu/subu/addiu} thay cho \sig{add/sub/addi} vì core không có ngoại lệ tràn số.}
+  \vskip0.15cm
+  \keymsg{\small Tổng cộng \textbf{29 lệnh}. Chương trình dùng \sig{addu/subu/addiu} thay cho \sig{add/sub/addi} vì core không có ngoại lệ tràn số.}
 \end{frame}
 
 % 8 --------------------------------------------------------------------
