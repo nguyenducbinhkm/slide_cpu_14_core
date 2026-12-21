@@ -11,8 +11,8 @@
 % =====================================================================
 
 % 2 --------------------------------------------------------------------
-\begin{frame}{Thông điệp chính của Task 3}
-  \keymsg{Task 3 bảo đảm khi 14 lõi cùng sửa một biến dùng chung, \textbf{không lần cập nhật nào bị mất}, bằng cặp lệnh MIPS \sig{ll}/\sig{sc} và hai khối phần cứng nằm trong \sig{bus_ctrl}.}
+\begin{frame}{Nhiệm vụ chính của Task 3}
+  \keymsg{Bảo đảm khi 14 lõi cùng sửa một biến dùng chung, \textbf{không lần cập nhật nào bị mất}, bằng cặp lệnh MIPS \sig{ll}/\sig{sc} và hai khối phần cứng.}
   \vskip0.3cm
   \begin{columns}[T]
     \begin{column}{0.32\textwidth}
@@ -48,7 +48,7 @@
       \begin{itemize}
         \item Task 1: lõi \textbf{phát} lệnh \sig{ll}/\sig{sc} và dùng kết quả.
         \item Task 2: \sig{bus_ctrl} xử lý từng giao dịch, một giao dịch mỗi lúc.
-        \item \textbf{Task 3}: quyết định \sig{sc} thành công hay thất bại, ngay trong \sig{bus_ctrl}.
+        \item \textbf{Task 3}: quyết định \sig{sc} thành công hay thất bại.
         \item Task 4: chạy chương trình đồng bộ trên 14 lõi.
       \end{itemize}
     \end{column}
@@ -72,53 +72,29 @@
   \keymsg{Hai lần cộng nhưng kết quả chỉ là \textbf{6} thay vì 7. Với 14 lõi, mỗi lõi cộng 100 lần, kết quả sẽ thấp hơn 1400 rất nhiều. Cần một cách để chuỗi đọc--sửa--ghi diễn ra \textbf{không thể bị chen ngang}.}
 \end{frame}
 
-% 5 --------------------------------------------------------------------
-\begin{frame}{Phần cứng cần cung cấp gì?}
+% 5 -------------------------------------------------------------------
+
+% 6 --------------------------------------------------------------------
+\begin{frame}{Nhóm chọn LL/SC}
+  \keymsg{Cơ chế đồng bộ của dự án là cặp lệnh \textbf{\sig{ll} / \sig{sc}} (Load-Linked / Store-Conditional): đọc có đánh dấu, rồi chỉ ghi khi chưa ai ghi xen vào.}
+  \vskip0.2cm
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{card}{Yêu cầu}
-        \begin{itemize}
-          \item Một thao tác đọc--sửa--ghi \textbf{nguyên tử} trên word dùng chung
-          \item Đúng khi 14 lõi tranh chấp cùng lúc
-          \item Không làm treo hệ thống (deadlock, livelock)
-          \item Không đổi tập lệnh đã chốt của MIPS
-        \end{itemize}
+    \begin{column}{0.32\textwidth}
+      \begin{card}[equal height group=llsc]{Chuẩn của MIPS}
+        \sig{ll}/\sig{sc} có sẵn trong tập lệnh MIPS, nên cùng một chương trình chạy được cả trên MARS lẫn trên mạch của nhóm.
       \end{card}
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{card}{Ràng buộc từ thiết kế sẵn có}
-        \begin{itemize}
-          \item Một bus, \textbf{một giao dịch đang chờ} trong toàn hệ thống
-          \item Bus trả lời sau 1 chu kỳ; RAM ghi ở cạnh phản hồi
-          \item Chỉ truy cập theo word căn lề 4 byte
-          \item Chỉ một bộ điều khiển giao dịch: \sig{bus_ctrl}
-        \end{itemize}
+    \begin{column}{0.32\textwidth}
+      \begin{card}[equal height group=llsc]{Hợp với bus sẵn có}
+        Không phải khóa bus qua nhiều chu kỳ: mỗi lệnh vẫn là một giao dịch đơn, đúng với bus một giao dịch mỗi lúc.
+      \end{card}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{card}[equal height group=llsc]{Một khuôn cho mọi phép}
+        Cộng, đổi chỗ, OR, AND hay khóa đều viết được bằng một vòng lặp \sig{ll} \textrightarrow\ tính \textrightarrow\ \sig{sc}, không cần thêm lệnh mới.
       \end{card}
     \end{column}
   \end{columns}
-\end{frame}
-
-% 6 --------------------------------------------------------------------
-\begin{frame}{Chọn cơ chế đồng bộ}
-  \centering
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{2.8cm}L{2.4cm}L{4.3cm}L{3.0cm}}
-    \toprule
-    \hd{Cơ chế} & \hd{Có trong} & \hd{Cách hoạt động} & \hd{Đánh giá} \\
-    \midrule
-    Test-and-set, swap & x86, ARMv5 & một lệnh vừa đọc vừa ghi, khóa bus & không có trong MIPS \\
-    Compare-and-swap & x86 & ghi nếu giá trị còn như cũ & không có trong MIPS; lỗi ABA \\
-    AMO & RISC-V & bus đọc--tính--ghi trọn vẹn & không có trong MIPS \\
-    \rowcolor{accentsoft}\textbf{LL/SC} & \textbf{MIPS}, ARM, RISC-V & đọc có đánh dấu; ghi chỉ khi chưa ai ghi xen vào & \textbf{chọn} \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.25cm
-  \begin{itemize}\small
-    \item LL/SC là cơ chế \textbf{chuẩn của MIPS}, MARS dịch được: chương trình chạy được cả trên MARS lẫn mạch.
-    \item Không cần khóa bus qua nhiều chu kỳ: hợp với bus một giao dịch sẵn có.
-    \item Mọi phép nguyên tử khác (cộng, đổi chỗ, khóa) viết được bằng vòng lặp \sig{ll}/\sig{sc}.
-  \end{itemize}
 \end{frame}
 
 % =====================================================================
@@ -175,7 +151,7 @@
 \end{frame}
 
 % 9 --------------------------------------------------------------------
-\begin{frame}{Quy tắc reservation (hợp đồng baseline v1)}
+\begin{frame}{Quy tắc reservation }
   \centering
   \small
   \rowcolors{2}{white}{panel}
@@ -193,15 +169,14 @@
     \bottomrule
   \end{tabular}
   \vskip0.2cm
-  {\small So sánh theo \textbf{word} (địa chỉ \sig{[31:2]}, 30 bit). Nguồn: \sig{docs/architecture/ll_sc_protocol.md}.}
 \end{frame}
 
 % 10 -------------------------------------------------------------------
-\begin{frame}{Viết phép nguyên tử bằng \sig{ll}/\sig{sc}}
+\begin{frame}{Viết phép toán phần tử bằng \sig{ll}/\sig{sc}}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\footnotesize,
-        title={Cộng nguyên tử},coltitle=accent,colbacktitle=panel,fonttitle=\small\bfseries\sffamily]
+        title={Cộng phần tử},coltitle=accent,colbacktitle=panel,fonttitle=\small\bfseries\sffamily]
         \textcolor{accent}{add\_loop:}\\
         \ \ ll    \$t0, 0(\$s0)\\
         \ \ addiu \$t0, \$t0, 1\\
@@ -209,7 +184,7 @@
         \ \ beq   \$t0, \$zero, add\_loop
       \end{tcolorbox}
       \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\footnotesize,
-        title={Đổi chỗ nguyên tử},coltitle=accent,colbacktitle=panel,fonttitle=\small\bfseries\sffamily]
+        title={Đổi chỗ phần tử},coltitle=accent,colbacktitle=panel,fonttitle=\small\bfseries\sffamily]
         \textcolor{accent}{swap:}\\
         \ \ ll    \$t0, 0(\$s0)\ \ \textcolor{muted}{\# giá trị cũ}\\
         \ \ addu  \$t1, \$s6, \$zero\\
@@ -221,8 +196,6 @@
       \begin{itemize}
         \item Mẫu chung: \sig{ll} \textrightarrow\ tính giá trị mới \textrightarrow\ \sig{sc} \textrightarrow\ \sig{sc} trả 0 thì \textbf{làm lại}.
         \item OR / AND nguyên tử: thay \sig{addiu} bằng \sig{or} / \sig{and}.
-        \item Thay được toàn bộ nhóm lệnh AMO của kế hoạch RISC-V cũ, chỉ với 4--5 lệnh.
-        \item Tất cả chỉ dùng lệnh trong tập lệnh 29 lệnh của dự án.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -271,7 +244,7 @@
       {\textbf{\sig{reservation_table14}}\\[2pt]{\scriptsize 14 cặp valid + địa chỉ}\\{\scriptsize cập nhật ở cạnh clock}};
     \draw[arrsig] ([yshift=0.35cm]tbl.west) -- ([yshift=0.35cm]ctl.east) node[midway,above,lab,align=center] {\sig{res_valid}\\\sig{res_word_addr}};
     \draw[arrsig] ([yshift=-0.35cm]ctl.east) -- ([yshift=-0.35cm]tbl.west) node[midway,below,lab] {set / clr / inv};
-    \draw[arr] (ctl.south) -- ++(0,-0.75) node[below,lab] {\sig{sc_success}, \sig{ram_we_allow}};
+    \draw[arr] (ctl.south) -- ++(0,-0.4) node[below,lab] {\sig{sc_success}, \sig{ram_we_allow}};
   \end{tikzpicture}
   \vskip0.25cm
   \begin{itemize}\small
@@ -426,7 +399,6 @@
   \begin{itemize}\small
     \item \sig{txn_commit} chỉ bằng 1 trong \textbf{chu kỳ response} của giao dịch đang phục vụ.
     \item Ghi RAM của \sig{bus_ctrl} lấy thẳng từ \sig{ram_we_allow}: \sig{sc} thất bại không bao giờ ghi.
-    \item Đã tích hợp vào \sig{main} và được kiểm tra bởi \sig{tb_bus_ctrl} (nhóm T4a--T4e) của Task 2.
   \end{itemize}
 \end{frame}
 
@@ -479,7 +451,7 @@
         \begin{itemize}
           \item Không có khe hở giữa ``kiểm tra'' và ``ghi''.
           \item Hai \sig{sc} trên cùng word \textbf{không bao giờ} cùng thành công.
-          \item Không cần khóa bus qua nhiều chu kỳ như AMO.
+          \item Không cần khóa bus qua nhiều chu kỳ.
         \end{itemize}
       \end{card}
     \end{column}
@@ -487,7 +459,7 @@
 \end{frame}
 
 % 21 -------------------------------------------------------------------
-\begin{frame}{Tiến triển: không treo, không đói}
+\begin{frame}{Tiến triển: không treo, không thiếu}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{card}{Không livelock}
@@ -495,7 +467,7 @@
       \end{card}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{card}{Không đói}
+      \begin{card}{Không thiếu}
         Arbiter Round-Robin: một lõi đang chờ bị vượt mặt tối đa \textbf{13 lần}. Đo trong \sig{tb_ll_sc}: đúng \textbf{13}, chạm giới hạn nhưng không vượt.
       \end{card}
     \end{column}
@@ -550,7 +522,6 @@
       \bignum{5089}{lần kiểm tra, tất cả PASS}
       \vskip0.2cm
       \begin{itemize}\small
-        \item Kịch bản viết tay so với giá trị kỳ vọng ghi sẵn.
         \item Phần ngẫu nhiên so \textbf{từng chu kỳ} với một bảng tham chiếu viết bằng mã thường.
       \end{itemize}
     \end{column}
@@ -574,7 +545,6 @@
       \begin{itemize}\small
         \item Bộ quyết định là mạch tổ hợp, nên thử được \textbf{mọi} tổ hợp đầu vào: không bỏ sót trường hợp nào.
         \item Với mỗi tổ hợp, giá trị kỳ vọng được tính lại độc lập từ 5 phương trình trong tài liệu.
-        \item Thêm 10 ca viết tay theo bảng quyết định ở phần thiết kế.
         \item \textbf{4106} lần kiểm tra, tất cả PASS.
       \end{itemize}
     \end{column}
@@ -654,7 +624,6 @@
   \begin{itemize}\small
     \item Chạy trên \sig{system_top} thật: 14 core + \sig{bus_ctrl} + RAM. Mỗi lõi tự lấy mã lõi bằng \sig{mfc0 $15}.
     \item Kiểm tra thêm: đúng \textbf{1400} lần \sig{sc} thành công, mọi lõi \sig{done}, không lõi nào \sig{fault}.
-    \item Cả 5 chương trình cũng chạy trên MARS (1 lõi) và khớp từng giá trị tính tay.
   \end{itemize}
 \end{frame}
 
@@ -707,7 +676,6 @@
       \end{tcolorbox}
       \vskip0.15cm
       \bignum{9 / 9}{PASS \textperiodcentered\ Icarus Verilog 12}
-      {\scriptsize\muted{5 test chương trình nằm trên nhánh \sig{dev/sang}, đang chờ merge.}}
     \end{column}
   \end{columns}
 \end{frame}
@@ -764,7 +732,6 @@
     \item Hướng cải thiện (ngoài phạm vi): chờ lùi (backoff) trước khi thử lại, dùng cộng nguyên tử thay khóa khi chỉ cần cộng.
   \end{itemize}
   \vskip0.1cm
-  {\scriptsize\muted{Số liệu mô phỏng RTL với bus một giao dịch, không phải tốc độ chip thật.}}
 \end{frame}
 
 % 32 -------------------------------------------------------------------
@@ -795,18 +762,6 @@
 \end{frame}
 
 % 33 -------------------------------------------------------------------
-\begin{frame}{Bàn giao sang Task 4}
-  \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blksig,minimum width=3.6cm,minimum height=2.2cm,align=center] (t3) at (0,0)
-      {\textbf{Task 3 giao}\\[2pt]{\scriptsize 2 module trong \sig{bus_ctrl}}\\{\scriptsize 5 chương trình + ảnh hex}\\{\scriptsize giá trị kỳ vọng}};
-    \node[blk,draw=ink,line width=1pt,minimum width=4cm,minimum height=2.2cm,align=center] (t4) at (6.4,0)
-      {\textbf{Task 4} \textperiodcentered\ Bình\\[2pt]{\scriptsize tích hợp 14 lõi}\\{\scriptsize workload LL/SC}\\{\scriptsize metrics, trace}};
-    \draw[arr,line width=1.3pt] (t3.east) -- (t4.west) node[midway,above,lab] {\sig{rsp_sc_success}};
-  \end{tikzpicture}
-  \vskip0.4cm
-  \keymsg{Task 3 bảo đảm mọi cập nhật trên bộ nhớ dùng chung là nguyên tử. Tiếp theo, \textbf{Bình} trình bày cách ghép tất cả thành hệ thống 14 lõi và kết quả của workload tích hợp.}
-\end{frame}
 
 % =====================================================================
 \subsection{Phụ lục}
@@ -894,22 +849,3 @@
 \end{frame}
 
 % P4 -------------------------------------------------------------------
-\begin{frame}{Phụ lục 4 -- Cách chạy và tạo lại ảnh chương trình}
-  \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
-    fontupper=\ttfamily\scriptsize\color{white}]
-    \textcolor{muted!40}{\# chạy toàn bộ 9 testbench của Task 3}\\
-    .\textbackslash scripts\textbackslash run\_llsc\_tests.ps1\\[4pt]
-    \textcolor{muted!40}{\# dịch lại một chương trình bằng MARS (từ thư mục gốc repo)}\\
-    java -jar ../tool/Mars.jar nc a \textbackslash\\
-    \ \ \ \ dump .text HexText programs/hex/core00/atomic\_add.hex \textbackslash\\
-    \ \ \ \ dump .data HexText build/atomic\_add\_data.hex \textbackslash\\
-    \ \ \ \ programs/asm/multicore/atomic\_add.asm\\[4pt]
-    \textcolor{muted!40}{\# xem dạng sóng một testbench}\\
-    vvp build/tb\_ll\_sc.vvp +WAVE \ \ \&\& \ \ gtkwave waves/tb\_ll\_sc.vcd
-  \end{tcolorbox}
-  \vskip0.15cm
-  \begin{itemize}\small
-    \item Đường dẫn luôn tương đối: Java và Icarus trên Windows không mở được đường dẫn có dấu tiếng Việt.
-    \item Giá trị kỳ vọng và kết quả MARS: \sig{programs/expected/multicore/README.md}.
-  \end{itemize}
-\end{frame}
