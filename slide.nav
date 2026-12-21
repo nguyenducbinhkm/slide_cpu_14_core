@@ -91,131 +91,291 @@
 \headcommand {\beamer@framepages {39}{39}}
 \headcommand {\slideentry {1}{5}{3}{40/40}{RTL, kiểm thử và bàn giao}{0}}
 \headcommand {\beamer@framepages {40}{40}}
-\headcommand {\slideentry {1}{5}{4}{41/41}{RTL, kiểm thử và bàn giao}{0}}
+\headcommand {\beamer@subsectionpages {38}{40}}
+\headcommand {\beamer@subsectionentry {0}{1}{6}{41}{Phụ lục}}
+\headcommand {\slideentry {1}{6}{1}{41/41}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {41}{41}}
-\headcommand {\slideentry {1}{5}{5}{42/42}{RTL, kiểm thử và bàn giao}{0}}
+\headcommand {\slideentry {1}{6}{2}{42/42}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {42}{42}}
-\headcommand {\beamer@subsectionpages {38}{42}}
-\headcommand {\beamer@subsectionentry {0}{1}{6}{43}{Phụ lục cho phần hỏi đáp}}
-\headcommand {\slideentry {1}{6}{1}{43/43}{Phụ lục cho phần hỏi đáp}{0}}
+\headcommand {\slideentry {1}{6}{3}{43/43}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {43}{43}}
-\headcommand {\slideentry {1}{6}{2}{44/44}{Phụ lục cho phần hỏi đáp}{0}}
+\headcommand {\slideentry {1}{6}{4}{44/44}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {44}{44}}
-\headcommand {\slideentry {1}{6}{3}{45/45}{Phụ lục cho phần hỏi đáp}{0}}
+\headcommand {\slideentry {1}{6}{5}{45/45}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {45}{45}}
-\headcommand {\slideentry {1}{6}{4}{46/46}{Phụ lục cho phần hỏi đáp}{0}}
+\headcommand {\beamer@sectionpages {4}{45}}
+\headcommand {\beamer@subsectionpages {41}{45}}
+\headcommand {\sectionentry {2}{PHẦN 2 -- Memory và interconnect}{46}{PHẦN 2 -- Memory và interconnect}{0}}
+\headcommand {\beamer@subsectionpages {46}{45}}
+\headcommand {\beamer@subsectionentry {0}{2}{1}{46}{Mục tiêu, phạm vi và quyết định thiết kế}}
+\headcommand {\slideentry {2}{1}{1}{46/46}{Mục tiêu, phạm vi và quyết định thiết kế}{0}}
 \headcommand {\beamer@framepages {46}{46}}
-\headcommand {\slideentry {1}{6}{5}{47/47}{Phụ lục cho phần hỏi đáp}{0}}
+\headcommand {\slideentry {2}{1}{2}{47/47}{Mục tiêu, phạm vi và quyết định thiết kế}{0}}
 \headcommand {\beamer@framepages {47}{47}}
-\headcommand {\beamer@sectionpages {4}{47}}
-\headcommand {\beamer@subsectionpages {43}{47}}
-\headcommand {\sectionentry {2}{PHẦN 2 -- Memory và interconnect}{48}{PHẦN 2 -- Memory và interconnect}{0}}
-\headcommand {\beamer@sectionpages {48}{47}}
-\headcommand {\beamer@subsectionpages {48}{47}}
-\headcommand {\sectionentry {3}{PHẦN 3 -- LL/SC và cơ chế đồng bộ}{48}{PHẦN 3 -- LL/SC và cơ chế đồng bộ}{0}}
-\headcommand {\beamer@sectionpages {48}{47}}
-\headcommand {\beamer@subsectionpages {48}{47}}
-\headcommand {\sectionentry {4}{PHẦN 4 -- Ghép hệ thống 14 core, workload tích hợp, kết quả và giới hạn}{48}{PHẦN 4 -- Ghép hệ thống 14 core, workload tích hợp, kết quả và giới hạn}{0}}
-\headcommand {\beamer@subsectionpages {48}{47}}
-\headcommand {\beamer@subsectionentry {0}{4}{1}{48}{Mục tiêu và kiến trúc tích hợp}}
-\headcommand {\slideentry {4}{1}{1}{48/48}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\slideentry {2}{1}{3}{48/48}{Mục tiêu, phạm vi và quyết định thiết kế}{0}}
 \headcommand {\beamer@framepages {48}{48}}
-\headcommand {\slideentry {4}{1}{2}{49/49}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\slideentry {2}{1}{4}{49/49}{Mục tiêu, phạm vi và quyết định thiết kế}{0}}
 \headcommand {\beamer@framepages {49}{49}}
-\headcommand {\slideentry {4}{1}{3}{50/50}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\slideentry {2}{1}{5}{50/50}{Mục tiêu, phạm vi và quyết định thiết kế}{0}}
 \headcommand {\beamer@framepages {50}{50}}
-\headcommand {\slideentry {4}{1}{4}{51/51}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@subsectionpages {46}{50}}
+\headcommand {\beamer@subsectionentry {0}{2}{2}{51}{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}}
+\headcommand {\slideentry {2}{2}{1}{51/51}{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}{0}}
 \headcommand {\beamer@framepages {51}{51}}
-\headcommand {\slideentry {4}{1}{5}{52/52}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\slideentry {2}{2}{2}{52/52}{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}{0}}
 \headcommand {\beamer@framepages {52}{52}}
-\headcommand {\slideentry {4}{1}{6}{53/53}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\slideentry {2}{2}{3}{53/53}{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}{0}}
 \headcommand {\beamer@framepages {53}{53}}
-\headcommand {\beamer@subsectionpages {48}{53}}
-\headcommand {\beamer@subsectionentry {0}{4}{2}{54}{Cấu trúc hệ thống 14 lõi}}
-\headcommand {\slideentry {4}{2}{1}{54/54}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\slideentry {2}{2}{4}{54/54}{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}{0}}
 \headcommand {\beamer@framepages {54}{54}}
-\headcommand {\slideentry {4}{2}{2}{55/55}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@subsectionpages {51}{54}}
+\headcommand {\beamer@subsectionentry {0}{2}{3}{55}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}}
+\headcommand {\slideentry {2}{3}{1}{55/55}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}{0}}
 \headcommand {\beamer@framepages {55}{55}}
-\headcommand {\slideentry {4}{2}{3}{56/56}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\slideentry {2}{3}{2}{56/56}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}{0}}
 \headcommand {\beamer@framepages {56}{56}}
-\headcommand {\slideentry {4}{2}{4}{57/57}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\slideentry {2}{3}{3}{57/57}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}{0}}
 \headcommand {\beamer@framepages {57}{57}}
-\headcommand {\slideentry {4}{2}{5}{58/58}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\slideentry {2}{3}{4}{58/58}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}{0}}
 \headcommand {\beamer@framepages {58}{58}}
-\headcommand {\slideentry {4}{2}{6}{59/59}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\slideentry {2}{3}{5}{59/59}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}{0}}
 \headcommand {\beamer@framepages {59}{59}}
-\headcommand {\slideentry {4}{2}{7}{60/60}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@subsectionpages {55}{59}}
+\headcommand {\beamer@subsectionentry {0}{2}{4}{60}{Bộ điều khiển bus và hook LL/SC}}
+\headcommand {\slideentry {2}{4}{1}{60/60}{Bộ điều khiển bus và hook LL/SC}{0}}
 \headcommand {\beamer@framepages {60}{60}}
-\headcommand {\beamer@subsectionpages {54}{60}}
-\headcommand {\beamer@subsectionentry {0}{4}{3}{61}{Tích hợp bus và đồng bộ hóa}}
-\headcommand {\slideentry {4}{3}{1}{61/61}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\slideentry {2}{4}{2}{61/61}{Bộ điều khiển bus và hook LL/SC}{0}}
 \headcommand {\beamer@framepages {61}{61}}
-\headcommand {\slideentry {4}{3}{2}{62/62}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\slideentry {2}{4}{3}{62/62}{Bộ điều khiển bus và hook LL/SC}{0}}
 \headcommand {\beamer@framepages {62}{62}}
-\headcommand {\slideentry {4}{3}{3}{63/63}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\slideentry {2}{4}{4}{63/63}{Bộ điều khiển bus và hook LL/SC}{0}}
 \headcommand {\beamer@framepages {63}{63}}
-\headcommand {\slideentry {4}{3}{4}{64/64}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\slideentry {2}{4}{5}{64/64}{Bộ điều khiển bus và hook LL/SC}{0}}
 \headcommand {\beamer@framepages {64}{64}}
-\headcommand {\slideentry {4}{3}{5}{65/65}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\beamer@subsectionpages {60}{64}}
+\headcommand {\beamer@subsectionentry {0}{2}{5}{65}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}}
+\headcommand {\slideentry {2}{5}{1}{65/65}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}{0}}
 \headcommand {\beamer@framepages {65}{65}}
-\headcommand {\beamer@subsectionpages {61}{65}}
-\headcommand {\beamer@subsectionentry {0}{4}{4}{66}{Workload và tiêu chí đúng sai}}
-\headcommand {\slideentry {4}{4}{1}{66/66}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{5}{2}{66/66}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}{0}}
 \headcommand {\beamer@framepages {66}{66}}
-\headcommand {\slideentry {4}{4}{2}{67/67}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{5}{3}{67/67}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}{0}}
 \headcommand {\beamer@framepages {67}{67}}
-\headcommand {\slideentry {4}{4}{3}{68/68}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{5}{4}{68/68}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}{0}}
 \headcommand {\beamer@framepages {68}{68}}
-\headcommand {\slideentry {4}{4}{4}{69/69}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{5}{5}{69/69}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}{0}}
 \headcommand {\beamer@framepages {69}{69}}
-\headcommand {\slideentry {4}{4}{5}{70/70}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@subsectionpages {65}{69}}
+\headcommand {\beamer@subsectionentry {0}{2}{6}{70}{Phụ lục}}
+\headcommand {\slideentry {2}{6}{1}{70/70}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {70}{70}}
-\headcommand {\slideentry {4}{4}{6}{71/71}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{6}{2}{71/71}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {71}{71}}
-\headcommand {\slideentry {4}{4}{7}{72/72}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{6}{3}{72/72}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {72}{72}}
-\headcommand {\slideentry {4}{4}{8}{73/73}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\slideentry {2}{6}{4}{73/73}{Phụ lục}{0}}
 \headcommand {\beamer@framepages {73}{73}}
-\headcommand {\slideentry {4}{4}{9}{74/74}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@sectionpages {46}{73}}
+\headcommand {\beamer@subsectionpages {70}{73}}
+\headcommand {\sectionentry {3}{PHẦN 3 -- LL/SC và cơ chế đồng bộ}{74}{PHẦN 3 -- LL/SC và cơ chế đồng bộ}{0}}
+\headcommand {\beamer@subsectionpages {74}{73}}
+\headcommand {\beamer@subsectionentry {0}{3}{1}{74}{Bài toán đồng bộ}}
+\headcommand {\slideentry {3}{1}{1}{74/74}{Bài toán đồng bộ}{0}}
 \headcommand {\beamer@framepages {74}{74}}
-\headcommand {\beamer@subsectionpages {66}{74}}
-\headcommand {\beamer@subsectionentry {0}{4}{5}{75}{Quan sát, trace và đo hiệu năng}}
-\headcommand {\slideentry {4}{5}{1}{75/75}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\slideentry {3}{1}{2}{75/75}{Bài toán đồng bộ}{0}}
 \headcommand {\beamer@framepages {75}{75}}
-\headcommand {\slideentry {4}{5}{2}{76/76}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\slideentry {3}{1}{3}{76/76}{Bài toán đồng bộ}{0}}
 \headcommand {\beamer@framepages {76}{76}}
-\headcommand {\slideentry {4}{5}{3}{77/77}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\slideentry {3}{1}{4}{77/77}{Bài toán đồng bộ}{0}}
 \headcommand {\beamer@framepages {77}{77}}
-\headcommand {\slideentry {4}{5}{4}{78/78}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\slideentry {3}{1}{5}{78/78}{Bài toán đồng bộ}{0}}
 \headcommand {\beamer@framepages {78}{78}}
-\headcommand {\slideentry {4}{5}{5}{79/79}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\slideentry {3}{1}{6}{79/79}{Bài toán đồng bộ}{0}}
 \headcommand {\beamer@framepages {79}{79}}
-\headcommand {\beamer@subsectionpages {75}{79}}
-\headcommand {\beamer@subsectionentry {0}{4}{6}{80}{Kết quả và kết luận}}
-\headcommand {\slideentry {4}{6}{1}{80/80}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@subsectionpages {74}{79}}
+\headcommand {\beamer@subsectionentry {0}{3}{2}{80}{Ngữ nghĩa LL/SC}}
+\headcommand {\slideentry {3}{2}{1}{80/80}{Ngữ nghĩa LL/SC}{0}}
 \headcommand {\beamer@framepages {80}{80}}
-\headcommand {\slideentry {4}{6}{2}{81/81}{Kết quả và kết luận}{0}}
+\headcommand {\slideentry {3}{2}{2}{81/81}{Ngữ nghĩa LL/SC}{0}}
 \headcommand {\beamer@framepages {81}{81}}
-\headcommand {\slideentry {4}{6}{3}{82/82}{Kết quả và kết luận}{0}}
+\headcommand {\slideentry {3}{2}{3}{82/82}{Ngữ nghĩa LL/SC}{0}}
 \headcommand {\beamer@framepages {82}{82}}
-\headcommand {\slideentry {4}{6}{4}{83/83}{Kết quả và kết luận}{0}}
+\headcommand {\slideentry {3}{2}{4}{83/83}{Ngữ nghĩa LL/SC}{0}}
 \headcommand {\beamer@framepages {83}{83}}
-\headcommand {\slideentry {4}{6}{5}{84/84}{Kết quả và kết luận}{0}}
+\headcommand {\slideentry {3}{2}{5}{84/84}{Ngữ nghĩa LL/SC}{0}}
 \headcommand {\beamer@framepages {84}{84}}
-\headcommand {\beamer@subsectionpages {80}{84}}
-\headcommand {\beamer@subsectionentry {0}{4}{7}{85}{Phụ lục}}
-\headcommand {\slideentry {4}{7}{1}{85/85}{Phụ lục}{0}}
+\headcommand {\slideentry {3}{2}{6}{85/85}{Ngữ nghĩa LL/SC}{0}}
 \headcommand {\beamer@framepages {85}{85}}
-\headcommand {\slideentry {4}{7}{2}{86/86}{Phụ lục}{0}}
+\headcommand {\beamer@subsectionpages {80}{85}}
+\headcommand {\beamer@subsectionentry {0}{3}{3}{86}{Thiết kế phần cứng}}
+\headcommand {\slideentry {3}{3}{1}{86/86}{Thiết kế phần cứng}{0}}
 \headcommand {\beamer@framepages {86}{86}}
-\headcommand {\slideentry {4}{7}{3}{87/87}{Phụ lục}{0}}
+\headcommand {\slideentry {3}{3}{2}{87/87}{Thiết kế phần cứng}{0}}
 \headcommand {\beamer@framepages {87}{87}}
-\headcommand {\slideentry {4}{7}{4}{88/88}{Phụ lục}{0}}
+\headcommand {\slideentry {3}{3}{3}{88/88}{Thiết kế phần cứng}{0}}
 \headcommand {\beamer@framepages {88}{88}}
-\headcommand {\slideentry {4}{7}{5}{89/89}{Phụ lục}{0}}
+\headcommand {\slideentry {3}{3}{4}{89/89}{Thiết kế phần cứng}{0}}
 \headcommand {\beamer@framepages {89}{89}}
-\headcommand {\beamer@partpages {1}{89}}
-\headcommand {\beamer@subsectionpages {85}{89}}
-\headcommand {\beamer@sectionpages {48}{89}}
-\headcommand {\beamer@documentpages {89}}
-\headcommand {\gdef \inserttotalframenumber {89}}
+\headcommand {\slideentry {3}{3}{5}{90/90}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {90}{90}}
+\headcommand {\slideentry {3}{3}{6}{91/91}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {91}{91}}
+\headcommand {\slideentry {3}{3}{7}{92/92}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {92}{92}}
+\headcommand {\slideentry {3}{3}{8}{93/93}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {93}{93}}
+\headcommand {\slideentry {3}{3}{9}{94/94}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {94}{94}}
+\headcommand {\slideentry {3}{3}{10}{95/95}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {95}{95}}
+\headcommand {\slideentry {3}{3}{11}{96/96}{Thiết kế phần cứng}{0}}
+\headcommand {\beamer@framepages {96}{96}}
+\headcommand {\beamer@subsectionpages {86}{96}}
+\headcommand {\beamer@subsectionentry {0}{3}{4}{97}{Kiểm chứng}}
+\headcommand {\slideentry {3}{4}{1}{97/97}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {97}{97}}
+\headcommand {\slideentry {3}{4}{2}{98/98}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {98}{98}}
+\headcommand {\slideentry {3}{4}{3}{99/99}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {99}{99}}
+\headcommand {\slideentry {3}{4}{4}{100/100}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {100}{100}}
+\headcommand {\slideentry {3}{4}{5}{101/101}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {101}{101}}
+\headcommand {\slideentry {3}{4}{6}{102/102}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {102}{102}}
+\headcommand {\slideentry {3}{4}{7}{103/103}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {103}{103}}
+\headcommand {\slideentry {3}{4}{8}{104/104}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {104}{104}}
+\headcommand {\slideentry {3}{4}{9}{105/105}{Kiểm chứng}{0}}
+\headcommand {\beamer@framepages {105}{105}}
+\headcommand {\beamer@subsectionpages {97}{105}}
+\headcommand {\beamer@subsectionentry {0}{3}{5}{106}{Kết quả và kết luận}}
+\headcommand {\slideentry {3}{5}{1}{106/106}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {106}{106}}
+\headcommand {\slideentry {3}{5}{2}{107/107}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {107}{107}}
+\headcommand {\slideentry {3}{5}{3}{108/108}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {108}{108}}
+\headcommand {\slideentry {3}{5}{4}{109/109}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {109}{109}}
+\headcommand {\slideentry {3}{5}{5}{110/110}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {110}{110}}
+\headcommand {\beamer@subsectionpages {106}{110}}
+\headcommand {\beamer@subsectionentry {0}{3}{6}{111}{Phụ lục}}
+\headcommand {\slideentry {3}{6}{1}{111/111}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {111}{111}}
+\headcommand {\slideentry {3}{6}{2}{112/112}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {112}{112}}
+\headcommand {\slideentry {3}{6}{3}{113/113}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {113}{113}}
+\headcommand {\slideentry {3}{6}{4}{114/114}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {114}{114}}
+\headcommand {\slideentry {3}{6}{5}{115/115}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {115}{115}}
+\headcommand {\beamer@sectionpages {74}{115}}
+\headcommand {\beamer@subsectionpages {111}{115}}
+\headcommand {\sectionentry {4}{PHẦN 4 -- Tích hợp và kiểm chứng hệ thống 14 lõi}{116}{PHẦN 4 -- Tích hợp và kiểm chứng hệ thống 14 lõi}{0}}
+\headcommand {\beamer@subsectionpages {116}{115}}
+\headcommand {\beamer@subsectionentry {0}{4}{1}{116}{Mục tiêu và kiến trúc tích hợp}}
+\headcommand {\slideentry {4}{1}{1}{116/116}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@framepages {116}{116}}
+\headcommand {\slideentry {4}{1}{2}{117/117}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@framepages {117}{117}}
+\headcommand {\slideentry {4}{1}{3}{118/118}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@framepages {118}{118}}
+\headcommand {\slideentry {4}{1}{4}{119/119}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@framepages {119}{119}}
+\headcommand {\slideentry {4}{1}{5}{120/120}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@framepages {120}{120}}
+\headcommand {\slideentry {4}{1}{6}{121/121}{Mục tiêu và kiến trúc tích hợp}{0}}
+\headcommand {\beamer@framepages {121}{121}}
+\headcommand {\beamer@subsectionpages {116}{121}}
+\headcommand {\beamer@subsectionentry {0}{4}{2}{122}{Cấu trúc hệ thống 14 lõi}}
+\headcommand {\slideentry {4}{2}{1}{122/122}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {122}{122}}
+\headcommand {\slideentry {4}{2}{2}{123/123}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {123}{123}}
+\headcommand {\slideentry {4}{2}{3}{124/124}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {124}{124}}
+\headcommand {\slideentry {4}{2}{4}{125/125}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {125}{125}}
+\headcommand {\slideentry {4}{2}{5}{126/126}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {126}{126}}
+\headcommand {\slideentry {4}{2}{6}{127/127}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {127}{127}}
+\headcommand {\slideentry {4}{2}{7}{128/128}{Cấu trúc hệ thống 14 lõi}{0}}
+\headcommand {\beamer@framepages {128}{128}}
+\headcommand {\beamer@subsectionpages {122}{128}}
+\headcommand {\beamer@subsectionentry {0}{4}{3}{129}{Tích hợp bus và đồng bộ hóa}}
+\headcommand {\slideentry {4}{3}{1}{129/129}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\beamer@framepages {129}{129}}
+\headcommand {\slideentry {4}{3}{2}{130/130}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\beamer@framepages {130}{130}}
+\headcommand {\slideentry {4}{3}{3}{131/131}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\beamer@framepages {131}{131}}
+\headcommand {\slideentry {4}{3}{4}{132/132}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\beamer@framepages {132}{132}}
+\headcommand {\slideentry {4}{3}{5}{133/133}{Tích hợp bus và đồng bộ hóa}{0}}
+\headcommand {\beamer@framepages {133}{133}}
+\headcommand {\beamer@subsectionpages {129}{133}}
+\headcommand {\beamer@subsectionentry {0}{4}{4}{134}{Workload và tiêu chí đúng sai}}
+\headcommand {\slideentry {4}{4}{1}{134/134}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {134}{134}}
+\headcommand {\slideentry {4}{4}{2}{135/135}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {135}{135}}
+\headcommand {\slideentry {4}{4}{3}{136/136}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {136}{136}}
+\headcommand {\slideentry {4}{4}{4}{137/137}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {137}{137}}
+\headcommand {\slideentry {4}{4}{5}{138/138}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {138}{138}}
+\headcommand {\slideentry {4}{4}{6}{139/139}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {139}{139}}
+\headcommand {\slideentry {4}{4}{7}{140/140}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {140}{140}}
+\headcommand {\slideentry {4}{4}{8}{141/141}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {141}{141}}
+\headcommand {\slideentry {4}{4}{9}{142/142}{Workload và tiêu chí đúng sai}{0}}
+\headcommand {\beamer@framepages {142}{142}}
+\headcommand {\beamer@subsectionpages {134}{142}}
+\headcommand {\beamer@subsectionentry {0}{4}{5}{143}{Quan sát, trace và đo hiệu năng}}
+\headcommand {\slideentry {4}{5}{1}{143/143}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\beamer@framepages {143}{143}}
+\headcommand {\slideentry {4}{5}{2}{144/144}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\beamer@framepages {144}{144}}
+\headcommand {\slideentry {4}{5}{3}{145/145}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\beamer@framepages {145}{145}}
+\headcommand {\slideentry {4}{5}{4}{146/146}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\beamer@framepages {146}{146}}
+\headcommand {\slideentry {4}{5}{5}{147/147}{Quan sát, trace và đo hiệu năng}{0}}
+\headcommand {\beamer@framepages {147}{147}}
+\headcommand {\beamer@subsectionpages {143}{147}}
+\headcommand {\beamer@subsectionentry {0}{4}{6}{148}{Kết quả và kết luận}}
+\headcommand {\slideentry {4}{6}{1}{148/148}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {148}{148}}
+\headcommand {\slideentry {4}{6}{2}{149/149}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {149}{149}}
+\headcommand {\slideentry {4}{6}{3}{150/150}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {150}{150}}
+\headcommand {\slideentry {4}{6}{4}{151/151}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {151}{151}}
+\headcommand {\slideentry {4}{6}{5}{152/152}{Kết quả và kết luận}{0}}
+\headcommand {\beamer@framepages {152}{152}}
+\headcommand {\beamer@subsectionpages {148}{152}}
+\headcommand {\beamer@subsectionentry {0}{4}{7}{153}{Phụ lục}}
+\headcommand {\slideentry {4}{7}{1}{153/153}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {153}{153}}
+\headcommand {\slideentry {4}{7}{2}{154/154}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {154}{154}}
+\headcommand {\slideentry {4}{7}{3}{155/155}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {155}{155}}
+\headcommand {\slideentry {4}{7}{4}{156/156}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {156}{156}}
+\headcommand {\slideentry {4}{7}{5}{157/157}{Phụ lục}{0}}
+\headcommand {\beamer@framepages {157}{157}}
+\headcommand {\beamer@partpages {1}{157}}
+\headcommand {\beamer@subsectionpages {153}{157}}
+\headcommand {\beamer@sectionpages {116}{157}}
+\headcommand {\beamer@documentpages {157}}
+\headcommand {\gdef \inserttotalframenumber {157}}
