@@ -2,36 +2,26 @@
 
 % Sơ đồ toàn hệ thống. #1: màu đường lệnh, #2: màu đường dữ liệu
 \newcommand{\sysdiag}[2]{%
-  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.93,transform shape]
-    \fill[#2!14] (-0.5,-0.32) rectangle (11.3,0.32);
-    \draw[#2,line width=0.9pt] (-0.5,-0.32) rectangle (11.3,0.32);
-    \node[font=\scriptsize\bfseries,text=#2] at (5.4,0) {data bus dùng chung \textperiodcentered\ một giao dịch mỗi lúc};
-    \foreach \i in {0,...,6} {
-      \pgfmathtruncatemacro{\a}{\i}
-      \pgfmathtruncatemacro{\b}{\i+7}
-      % hàng trên: lõi 0..6
-      \node[draw=#1,fill=#1!12,minimum width=1.05cm,minimum height=0.42cm,font=\tiny,rounded corners=1pt] (ra\i) at (\i*1.6+0.15,2.65) {ROM \a};
-      \node[draw=accent,fill=accentsoft,minimum width=1.25cm,minimum height=0.55cm,font=\scriptsize\bfseries,rounded corners=1.5pt] (ca\i) at (\i*1.6+0.15,1.55) {Lõi \a};
-      \draw[#1,line width=1pt,<->,>={Stealth[length=3pt]}] (ra\i.south) -- (ca\i.north);
-      \draw[#2,line width=1pt] (ca\i.south) -- (\i*1.6+0.15,0.32);
-      % hàng dưới: lõi 7..13
-      \node[draw=accent,fill=accentsoft,minimum width=1.25cm,minimum height=0.55cm,font=\scriptsize\bfseries,rounded corners=1.5pt] (cb\i) at (\i*1.6+0.15,-1.55) {Lõi \b};
-      \node[draw=#1,fill=#1!12,minimum width=1.05cm,minimum height=0.42cm,font=\tiny,rounded corners=1pt] (rb\i) at (\i*1.6+0.15,-2.65) {ROM \b};
-      \draw[#1,line width=1pt,<->,>={Stealth[length=3pt]}] (rb\i.north) -- (cb\i.south);
-      \draw[#2,line width=1pt] (cb\i.north) -- (\i*1.6+0.15,-0.32);
-    }
-    \node[blk,draw=ink,minimum width=2.3cm,minimum height=1.7cm,align=center,font=\scriptsize] (bc) at (13.05,0)
-      {\textbf{bus\_ctrl}\\arbiter\_rr14\\LL/SC (Phần 3)};
-    \draw[#2,line width=1.3pt] (11.3,0) -- (bc.west);
-    \node[blk,draw=ink,minimum width=2.3cm,minimum height=0.9cm,font=\scriptsize] (ram) at (13.05,-2.3) {\textbf{shared RAM}\\4096 word};
-    \draw[#2,line width=1.3pt,<->,>={Stealth[length=4pt]}] (bc.south) -- (ram.north);
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blkacc,minimum width=3.1cm,minimum height=1.45cm,font=\small\bfseries] (cores) at (0,0)
+      {Core Array\\14 lõi};
+    \node[blksky,minimum width=3.1cm,minimum height=0.9cm,font=\small] (roms) at (0,1.75)
+      {14 ROM riêng};
+    \draw[#1,line width=1.1pt,<->,>={Stealth[length=4pt]}] (roms.south) -- (cores.north);
+    \node[blksig,minimum width=3.5cm,minimum height=1.45cm,font=\small\bfseries] (bus) at (4.2,0)
+      {Arbiter + bus controller\\LL/SC};
+    \draw[#2,line width=1.5pt,<->,>={Stealth[length=5pt]}] (cores.east) -- node[above,lab] {dữ liệu} (bus.west);
+    \node[blk,draw=ink,minimum width=2.8cm,minimum height=1.45cm,font=\small\bfseries] (ram) at (8.1,0)
+      {RAM dùng chung\\4096 word};
+    \draw[#2,line width=1.5pt,<->,>={Stealth[length=5pt]}] (bus.east) -- (ram.west);
+    \node[font=\scriptsize\bfseries,text=#2] at (4.2,-1.05) {Một giao dịch đang chờ};
   \end{tikzpicture}%
 }
 
 % =====================================================================
 \setpart{Phần 4 / 4}
 \sectionlabel{Phần 4}
-\section{PHẦN 4 -- Ghép hệ thống 14 core, workload tích hợp, kết quả và giới hạn}
+\section{PHẦN 4 -- Tích hợp và kiểm chứng hệ thống 14 lõi}
 \subsection{Mục tiêu và kiến trúc tích hợp}
 % =====================================================================
 
@@ -54,65 +44,68 @@
 % 3 --------------------------------------------------------------------
 \begin{frame}{Mục tiêu của Phần 4}
   \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \begin{card}{Tiêu chí nghiệm thu}
-        \begin{itemize}
-          \item[\yes] 14 lõi chạy \textbf{đồng thời} trên cùng clock
-          \item[\yes] Mọi lõi báo \sig{done}, không lõi nào \sig{fault}
-          \item[\yes] Bộ nhớ dùng chung có giá trị cuối \textbf{đúng}
-          \item[\yes] Không có X/Z hay handshake sai trên bus
-          \item[\yes] Có số liệu hiệu năng và trace tái tạo được
-        \end{itemize}
-      \end{card}
+    \begin{column}{0.32\textwidth}
+      \bignum{14}{lõi chạy đồng thời}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \bignum{14}{lõi, cùng một thiết kế core}
-      \vskip0.15cm
-      \bignum{1}{RAM dùng chung qua một bus}
-      \vskip0.15cm
-      \bignum{140}{giá trị bộ đếm kỳ vọng}
+    \begin{column}{0.32\textwidth}
+      \bignum{0}{lõi báo fault}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \bignum{140}{giá trị cuối cần xác nhận}
     \end{column}
   \end{columns}
+  \vskip0.2cm
+  \keymsg{Câu hỏi của Phần 4: các khối đã kiểm thử riêng có phối hợp đúng khi chạy cùng nhau không?}
 \end{frame}
 
 % 4 --------------------------------------------------------------------
 \begin{frame}{Phạm vi và ranh giới Phần 4}
-  \centering
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{6.6cm}L{6.4cm}}
-    \toprule
-    \hd{Phần 4 làm} & \hd{Phần 4 không làm} \\
-    \midrule
-    Top-level \sig{core_array14}, \sig{system_top} & Thiết kế lại core (Phần 1) \\
-    Nối 14 ROM, bus, LL/SC, RAM & Thiết kế lại arbiter, \sig{bus_ctrl} (Phần 2) \\
-    Testbench hệ thống, watchdog, kiểm tra kết quả & Thuật toán reservation (Phần 3) \\
-    Workload \sig{system_atomic_increment} & Đối chiếu ISA với MARS \\
-    Trace CSV, metrics CSV, VCD cho GTKWave & Tổng hợp FPGA, đo tần số \\
-    Script \sig{run_system_tests.ps1} & \\
-    \bottomrule
-  \end{tabular}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{card}{Tích hợp}
+        \centering\large\bfseries 14 core + bus + RAM
+        \vskip0.15cm\small
+        Nối các module đã có vào \sig{system_top}.
+      \end{card}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{card}{Kiểm chứng}
+        \centering\large\bfseries Workload LL/SC
+        \vskip0.15cm\small
+        Kiểm tra trạng thái từng lõi và dữ liệu cuối.
+      \end{card}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{card}[colframe=signal!50,coltitle=signal]{Ngoài phạm vi}
+        \centering\large\bfseries Không thiết kế lại
+        \vskip0.15cm\small
+        Core, arbiter, reservation hay triển khai FPGA.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.2cm
+  \keymsg{Phần này tập trung vào tích hợp và kiểm chứng ở cấp toàn hệ thống.}
 \end{frame}
 
 % 5 --------------------------------------------------------------------
 \begin{frame}{Kiến trúc toàn hệ thống}
   \centering
   \sysdiag{muted}{muted}
-  \vskip0.1cm
-  \small 14 lõi giống hệt nhau, mỗi lõi một ROM lệnh; mọi truy cập dữ liệu đi qua \textbf{một} bus controller tới \textbf{một} RAM dùng chung.
+  \vskip0.2cm
+  \keymsg{Lệnh được đọc riêng; dữ liệu được chia sẻ qua một đường bus.}
 \end{frame}
 
 % 6 --------------------------------------------------------------------
 \begin{frame}{Các khối được nối với nhau như thế nào?}
   \centering
   \sysdiag{sky}{signal}
-  \vskip0.05cm
+  \vskip0.15cm
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}\small
-      \textcolor{sky}{\rule{0.8em}{0.8em}} \textbf{Đường lệnh}: riêng từng lõi, đọc tổ hợp, không tranh chấp.
+    \begin{column}{0.48\textwidth}\centering
+      \textcolor{sky}{\rule{1.2em}{1.2em}}\quad\textbf{Đường lệnh riêng}
     \end{column}
-    \begin{column}{0.48\textwidth}\small
-      \textcolor{signal}{\rule{0.8em}{0.8em}} \textbf{Đường dữ liệu}: dùng chung, phải xếp hàng qua arbiter.
+    \begin{column}{0.48\textwidth}\centering
+      \textcolor{signal}{\rule{1.2em}{1.2em}}\quad\textbf{Đường dữ liệu dùng chung}
     \end{column}
   \end{columns}
 \end{frame}
@@ -123,68 +116,54 @@
 
 % 7 --------------------------------------------------------------------
 \begin{frame}{Core Array -- tạo 14 instance từ một core}
-  \begin{columns}[c]
-    \begin{column}{0.52\textwidth}
-      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=5pt,bottom=5pt,
-        fontupper=\ttfamily\scriptsize]
-        \textcolor{accent}{genvar} i;\\
-        \textcolor{accent}{generate}\\
-        \ \ \textcolor{accent}{for} (i = 0; i < 14; i = i + 1)\\
-        \ \ \ \ \textcolor{accent}{begin} : gen\_cores\\
-        \ \ \ \ \ \ core u\_core (\\
-        \ \ \ \ \ \ \ \ .core\_id (CORE\_ID), \textcolor{muted}{// = i}\\
-        \ \ \ \ \ \ \ \ .imem\_addr (...),\\
-        \ \ \ \ \ \ \ \ .req\_valid (req\_valid[i]),\\
-        \ \ \ \ \ \ \ \ ...\\
-        \ \ \ \ \ \ );\\
-        \ \ \ \ \textcolor{accent}{end}\\
-        \textcolor{accent}{endgenerate}
-      \end{tcolorbox}
+  \centering
+  \coregrid[0.66]
+  \vskip0.25cm
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{1}{thiết kế core}
     \end{column}
-    \begin{column}{0.44\textwidth}
-      \centering
-      \coregrid[0.5]
-      \vskip0.3cm
-      \begin{itemize}\small
-        \item \textbf{Một} file \sig{core.v}, \textbf{14} instance: không có bản sao nào bị lệch phiên bản.
-        \item Mỗi instance nhận \sig{core_id} cố định 0--13.
-        \item Vòng \sig{generate} trải ra thành 14 mạch song song.
-      \end{itemize}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{14}{instance song song}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{0--13}{mã lõi riêng}
     \end{column}
   \end{columns}
+  \vskip0.1cm
+  {\small Vòng \sig{generate} nhân bản cùng một module, tránh lệch phiên bản giữa các lõi.}
 \end{frame}
 
 % 8 --------------------------------------------------------------------
 \begin{frame}{Tín hiệu riêng của từng lõi}
   \centering
-  \begin{tikzpicture}[x=0.95cm,y=1cm]
+  \begin{tikzpicture}[x=1cm,y=1cm]
     \foreach \i in {0,...,13} {
-      \pgfmathtruncatemacro{\k}{13-\i}
-      \ifnum\k=3
-        \node[draw=signal,fill=signalsoft,line width=1pt,minimum width=0.95cm,minimum height=0.62cm,font=\scriptsize\bfseries] at (\i,0) {\k};
+      \pgfmathtruncatemacro{\row}{\i/7}
+      \pgfmathtruncatemacro{\col}{mod(\i,7)}
+      \ifnum\i=3
+        \node[draw=signal,fill=signalsoft,line width=1pt,minimum width=0.95cm,minimum height=0.62cm,font=\scriptsize\bfseries] at (\col*1.35,-\row*0.9) {\i};
       \else
-        \node[draw=line,fill=white,minimum width=0.95cm,minimum height=0.62cm,font=\scriptsize] at (\i,0) {\k};
+        \node[draw=line,fill=white,minimum width=0.95cm,minimum height=0.62cm,font=\scriptsize] at (\col*1.35,-\row*0.9) {\i};
       \fi
     }
-    \node[lab,anchor=east] at (-0.6,0) {\sig{req_addr[447:0]}};
-    \node[lab] at (-0.1,0.55) {bit 447};
-    \node[lab] at (13.1,0.55) {bit 0};
-    \draw[signal,decorate,decoration={brace,amplitude=4pt,mirror}] (9.55,-0.4) -- (10.45,-0.4)
-      node[midway,below=5pt,font=\scriptsize,text=signal] {lõi 3 = \sig{[32*3 +: 32]} = bit 127..96};
+    \node[lab,anchor=east] at (-0.8,0) {ID 0--6};
+    \node[lab,anchor=east] at (-0.8,-0.9) {ID 7--13};
   \end{tikzpicture}
-  \vskip0.4cm
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{4.4cm}L{3.2cm}L{5.4cm}}
-    \toprule
-    \hd{Tín hiệu} & \hd{Độ rộng} & \hd{Phần của lõi \sig{i}} \\
-    \midrule
-    \sig{req_valid}, \sig{done}, \sig{fault}… & 14 bit & bit \sig{i} \\
-    \sig{req_addr}, \sig{req_wdata}, \sig{rsp_rdata} & 448 bit (14 \texttimes\ 32) & \sig{[32*i +: 32]} \\
-    \sig{req_be} & 56 bit (14 \texttimes\ 4) & \sig{[4*i +: 4]} \\
-    \sig{retire_pc}, \sig{retire_instr} & 448 bit & \sig{[32*i +: 32]} \\
-    \bottomrule
-  \end{tabular}
+  \vskip0.45cm
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{1 bit}{trạng thái mỗi lõi}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{32 bit}{địa chỉ / dữ liệu}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{ID 0--13}{định danh lõi}
+    \end{column}
+  \end{columns}
+  \vskip0.1cm
+  {\scriptsize\muted{Các lát bit và độ rộng cổng được liệt kê trong phụ lục.}}
 \end{frame}
 
 % 9 --------------------------------------------------------------------
@@ -193,26 +172,22 @@
     \begin{column}{0.5\textwidth}
       \centering
       \begin{tikzpicture}[x=1cm,y=1cm]
-        \foreach \i/\n in {0/00,1/01,2/02} {
-          \node[blksky,minimum width=2.6cm,font=\scriptsize] (r\i) at (0,-\i*0.85) {ROM \n};
-          \node[blkacc,minimum width=1.3cm,font=\scriptsize] (c\i) at (2.6,-\i*0.85) {Lõi \i};
-          \draw[arrsky,<->] (r\i) -- (c\i);
-        }
-        \node[font=\small,text=muted] at (1.3,-2.45) {$\vdots$};
-        \node[blksky,minimum width=2.6cm,font=\scriptsize] (r13) at (0,-3.2) {ROM 13};
-        \node[blkacc,minimum width=1.3cm,font=\scriptsize] (c13) at (2.6,-3.2) {Lõi 13};
-        \draw[arrsky,<->] (r13) -- (c13);
-        \node[blk,font=\scriptsize,text width=2.4cm] (img) at (-3.1,-1.6) {\sig{system_atomic_}\\\sig{increment.hex}\\{\tiny 11 word}};
-        \foreach \i in {0,1,2,13} { \draw[arr] (img.east) -- (r\i.west); }
+        \node[blk,minimum width=2.8cm,minimum height=0.8cm] (img) at (0,1.8) {Một ảnh chương trình};
+        \node[blksky,minimum width=3.0cm,minimum height=0.9cm] (rom) at (0,0.5) {14 ROM độc lập};
+        \node[blkacc,minimum width=3.0cm,minimum height=0.9cm] (core) at (0,-0.8) {14 lõi chạy cùng ảnh};
+        \draw[arrsky] (img) -- (rom);
+        \draw[arracc] (rom) -- (core);
+        \node[lab] at (0,-1.65) {Mỗi lõi đọc lệnh từ ROM của mình};
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.45\textwidth}
-      \begin{itemize}
-        \item \sig{system_top} có 14 instance \sig{local_instruction_rom}.
-        \item Mỗi ROM có tham số file riêng: \sig{CORE00_INIT_FILE} … \sig{CORE13_INIT_FILE}.
-        \item ROM đọc tổ hợp, 4096 word, gốc \sig{0x00400000}.
-        \item RAM dùng chung có \sig{DMEM_INIT_FILE} để nạp dữ liệu ban đầu.
-      \end{itemize}
+      \begin{card}{Ý nghĩa của ROM riêng}
+        \begin{itemize}
+          \item Mỗi lõi có đường lấy lệnh riêng, không tranh chấp.
+          \item Bài thử hiện tại nạp cùng chương trình cho 14 lõi.
+          \item Dữ liệu vẫn đi qua RAM dùng chung.
+        \end{itemize}
+      \end{card}
     \end{column}
   \end{columns}
 \end{frame}
@@ -220,27 +195,22 @@
 % 10 -------------------------------------------------------------------
 \begin{frame}{system\_top -- điểm nối toàn hệ thống}
   \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blk,draw=ink,line width=1pt,font=\small\bfseries] (top) at (5.2,2.3) {\sig{system_top}};
-    \node[blkacc,font=\scriptsize] (arr) at (0.6,0.9) {\sig{core_array14}};
-    \node[blksky,font=\scriptsize] (rom) at (3.7,0.9) {\sig{local_instruction_rom} \texttimes 14};
-    \node[blksig,font=\scriptsize] (bus) at (7.4,0.9) {\sig{bus_ctrl}};
-    \node[blk,font=\scriptsize] (ram) at (10.1,0.9) {\sig{shared_data_ram}};
-    \foreach \n in {arr,rom,bus,ram} { \draw[arr] (top.south) -- (\n.north); }
-    \node[blkacc,font=\scriptsize] (core) at (0.6,-0.4) {\sig{core} \texttimes 14};
-    \draw[arr] (arr) -- (core);
-    \foreach \x/\t in {4.6/arbiter\_rr14,6.5/request\_mux14,8.4/response\_demux14,10.3/ll\_sc\_controller,12.2/reservation\_table14} {
-      \node[blk,font=\tiny] (s) at (\x,-0.4) {\t};
-      \draw[arr] (bus.south) -- (s.north);
-    }
-    \node[lab] at (11.25,-1) {\textcolor{signal}{Phần 3}};
-    \node[lab] at (6.5,-1) {\textcolor{muted}{Phần 2}};
+  \begin{tikzpicture}[x=1cm,y=1cm,node distance=0.9cm]
+    \node[blkacc,minimum width=3.0cm,minimum height=1.2cm,font=\scriptsize] (cores) {\textbf{14 cores}\\14 ROM riêng};
+    \node[blksig,minimum width=3.2cm,minimum height=1.2cm,font=\scriptsize,right=of cores] (bus) {\textbf{Bus controller}\\arbiter + LL/SC};
+    \node[blk,minimum width=2.5cm,minimum height=1.2cm,font=\scriptsize,right=of bus] (ram) {\textbf{RAM dùng chung}};
+    \draw[arrsig,<->] (cores) -- (bus);
+    \draw[arrsig,<->] (bus) -- (ram);
   \end{tikzpicture}
-  \vskip0.35cm
-  \begin{itemize}\small
-    \item \sig{system_top} chỉ \textbf{nối dây}: không chứa logic ALU hay pipeline trùng với core.
-    \item Cấp chung \sig{clk}, \sig{reset}; đưa ra ngoài \sig{done[13:0]}, \sig{fault[13:0]}, \sig{retire_*} và toàn bộ tín hiệu bus để testbench quan sát.
-  \end{itemize}
+  \vskip0.45cm
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}\centering
+      \bignum{Nối dây}{không nhân đôi logic core}
+    \end{column}
+    \begin{column}{0.48\textwidth}\centering
+      \bignum{Quan sát}{done, fault, retire, bus}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % 11 -------------------------------------------------------------------
@@ -272,15 +242,15 @@
 \begin{frame}{Luồng truy cập dữ liệu tổng quát}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
-    \foreach \x/\t/\c in {0/Lõi 3/accent,4.6/{arbiter + bus\_ctrl}/signal,9.2/shared RAM/ink} {
+    \foreach \x/\t/\c in {0/Lõi 3/accent,4.3/{arbiter + bus\_ctrl}/signal,8.6/shared RAM/ink} {
       \node[blk,draw=\c,line width=1pt,minimum width=2.8cm,font=\small\bfseries] at (\x,0) {\t};
       \draw[line,dashed,line width=0.8pt] (\x,-0.3) -- (\x,-4.4);
     }
-    \draw[arracc] (0,-0.9) -- (4.6,-0.9) node[midway,above,font=\scriptsize] {(1) \sig{req_valid}, \sig{req_addr}, …};
-    \draw[arrsig] (4.6,-1.7) -- (0,-1.7) node[midway,above,font=\scriptsize] {(2) \sig{req_ready}: được nhận, ghi nhớ chủ = lõi 3};
-    \draw[arrsig] (4.6,-2.4) -- (9.2,-2.4) node[midway,above,font=\scriptsize] {(3) đọc RAM ngay khi nhận};
-    \draw[arrsig] (4.6,-3.2) -- (0,-3.2) node[midway,above,font=\scriptsize] {(4) \sig{rsp_valid[3]}, \sig{rsp_rdata}};
-    \draw[arrsig] (4.6,-3.9) -- (9.2,-3.9) node[midway,above,font=\scriptsize] {(5) ghi RAM (nếu có) ở cạnh phản hồi};
+    \draw[arracc] (0,-0.9) -- (4.3,-0.9) node[midway,above,font=\scriptsize] {(1) \sig{req_valid}, \sig{req_addr}, …};
+    \draw[arrsig] (4.3,-1.7) -- (0,-1.7) node[midway,above,font=\scriptsize] {(2) \sig{req_ready}: ghi nhớ lõi 3};
+    \draw[arrsig] (4.3,-2.4) -- (8.6,-2.4) node[midway,above,font=\scriptsize] {(3) đọc RAM};
+    \draw[arrsig] (4.3,-3.2) -- (0,-3.2) node[midway,above,font=\scriptsize] {(4) \sig{rsp_valid[3]}, \sig{rsp_rdata}};
+    \draw[arrsig] (4.3,-3.9) -- (8.6,-3.9) node[midway,above,font=\scriptsize] {(5) cập nhật RAM khi cần};
   \end{tikzpicture}
 \end{frame}
 
@@ -318,7 +288,7 @@
 \end{frame}
 
 % 14 -------------------------------------------------------------------
-\begin{frame}{Response phải quay về đúng requester}
+\begin{frame}{Phản hồi phải về đúng lõi yêu cầu}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
     \node[blkacc] (c3) at (0,0.8) {Lõi 3};
@@ -345,10 +315,10 @@
 \begin{frame}{LL/SC hoạt động trong đường tích hợp}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blkacc,minimum height=1cm] (c) at (0,0) {Lõi \sig{i}\\{\scriptsize \sig{req_ll / req_sc}}};
-    \node[blksig,minimum width=4.4cm,minimum height=1.9cm,align=center] (b) at (5.6,0)
+    \node[blkacc,minimum width=2.4cm,minimum height=1.1cm] (c) at (0,0) {Lõi \sig{i}\\{\scriptsize \sig{req_ll / req_sc}}};
+    \node[blksig,minimum width=3.5cm,minimum height=1.5cm,align=center] (b) at (4.2,0)
       {\sig{bus_ctrl}\\[3pt]{\scriptsize \sig{ll_sc_controller} \textperiodcentered\ \sig{reservation_table14}}};
-    \node[blk,minimum height=1cm] (r) at (11.2,0) {shared RAM};
+    \node[blk,minimum width=2.7cm,minimum height=1.1cm] (r) at (8.4,0) {RAM dùng chung};
     \draw[arracc] ([yshift=0.25cm]c.east) -- ([yshift=0.25cm]b.west) node[midway,above,lab,font=\tiny] {yêu cầu};
     \draw[arrsig] ([yshift=-0.25cm]b.west) -- ([yshift=-0.25cm]c.east) node[midway,below,lab,font=\tiny,yshift=-0.7cm] {\sig{rsp_sc_success}};
     \draw[arrsig,<->] (b.east) -- (r.west) node[midway,above,lab,font=\tiny,yshift=0.8cm] {ghi nếu được phép};
@@ -418,45 +388,34 @@
 
 % 18 -------------------------------------------------------------------
 \begin{frame}{Luồng xử lý của chương trình}
-  \begin{columns}[c]
-    \begin{column}{0.5\textwidth}
-      \centering
-      \begin{tikzpicture}[x=1cm,y=1cm,node distance=0.36cm,scale=0.88,transform shape]
-        \node[blk,minimum width=3.4cm] (a) {\sig{ll}: đọc counter};
-        \node[blk,minimum width=3.4cm,below=of a] (b) {cộng 1};
-        \node[blk,minimum width=3.4cm,below=of b] (c) {\sig{sc}: thử ghi};
-        \node[draw=signal,fill=signalsoft,diamond,aspect=2.2,inner sep=1pt,font=\scriptsize,below=of c] (d) {\sig{sc} = 1?};
-        \node[blk,minimum width=3.4cm,below=of d] (e) {còn lượt? \textrightarrow\ lặp};
-        \node[blkacc,minimum width=3.4cm,below=of e] (f) {\sig{syscall}: \sig{done}};
-        \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
-        \draw[arracc] (d) -- node[right,lab] {có} (e);
-        \draw[arr] (e) -- node[right,lab] {hết} (f);
-        \draw[arr,color=bad] (d.west) -- ++(-0.9,0) |- node[pos=0.25,left,lab] {không: thử lại} (a.west);
-        \draw[arr] (e.east) -- ++(0.7,0) |- (a.east);
-      \end{tikzpicture}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[blkacc,minimum width=2.3cm,minimum height=1.1cm] (a) at (0,0) {\sig{ll}\\đọc};
+    \node[blk,minimum width=2.3cm,minimum height=1.1cm] (b) at (2.8,0) {cộng 1};
+    \node[blksig,minimum width=2.3cm,minimum height=1.1cm] (c) at (5.6,0) {\sig{sc}\\thử ghi};
+    \node[blkacc,minimum width=2.3cm,minimum height=1.1cm] (d) at (8.4,0) {thành công?};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- (c);
+    \draw[arr] (c) -- (d);
+    \draw[arr,color=bad] (d.south) -- ++(0,-0.75) -| node[pos=0.25,below,lab] {không: đọc lại, thử lại} (a.south);
+    \node[lab] at (8.4,-1.05) {có: ghi nhận một lượt};
+  \end{tikzpicture}
+  \vskip0.5cm
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{10}{lần thành công mỗi lõi}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{tcolorbox}[enhanced,colback=panel,colframe=panel,arc=3pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\ttfamily\scriptsize]
-        \ \ lui   \$t0, 0x1001\\
-        \ \ addiu \$t1, \$zero, 1\\
-        \ \ addiu \$t3, \$zero, 10\\
-        \textcolor{accent}{retry:}\\
-        \ \ ll    \$t2, 0(\$t0)\\
-        \ \ addu  \$t2, \$t2, \$t1\\
-        \ \ sc    \$t2, 0(\$t0)\\
-        \ \ beq   \$t2, \$zero, retry\\
-        \ \ addiu \$t3, \$t3, -1\\
-        \ \ bne   \$t3, \$zero, retry\\
-        \ \ addiu \$v0, \$zero, 10\\
-        \ \ syscall
-      \end{tcolorbox}
-      {\scriptsize\muted{11 lệnh, cùng một ảnh cho cả 14 lõi (SPMD).}}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{14}{lõi chạy cùng ảnh}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{syscall}{kết thúc chương trình}
     \end{column}
   \end{columns}
 \end{frame}
 
 % 19 -------------------------------------------------------------------
-\begin{frame}{Expected invariant của workload}
+\begin{frame}{Giá trị kỳ vọng của workload}
   \centering
   \vskip0.2cm
   {\fontsize{30}{34}\selectfont\bfseries 14 \textcolor{muted}{\texttimes} 10 \textcolor{muted}{=} \textcolor{accent}{140}}
@@ -474,23 +433,31 @@
 
 % 20 -------------------------------------------------------------------
 \begin{frame}{ROM và cấu hình chạy}
-  \centering
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{4.2cm}L{8.8cm}}
-    \toprule
-    \hd{Hạng mục} & \hd{Giá trị} \\
-    \midrule
-    Ảnh chương trình & \sig{programs/hex/core00/system_atomic_increment.hex} (11 word) \\
-    SHA-256 của ảnh & \sig{61dc2bb3…fd7ab60b} (ghi đầy đủ trong metrics) \\
-    Nạp vào & cả 14 ROM (SPMD); mỗi ROM vẫn có tham số riêng \\
-    RAM dữ liệu & 4096 word, khởi tạo bằng 0 trước khi nhả reset \\
-    Bus & 1 giao dịch đang chờ trong toàn hệ thống \\
-    Trình mô phỏng & Icarus Verilog 12.0 (devel), \sig{vvp} \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.25cm
-  \keymsg{Mỗi lần chạy ghi lại \textbf{ảnh, cấu hình và trình mô phỏng} để kết quả tái tạo được và không bị so sánh nhầm giữa các lần chạy khác cấu hình.}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Chương trình}
+        \centering\large\bfseries Một workload
+        \vskip0.15cm\small
+        Nạp cùng ảnh vào 14 ROM.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Bộ nhớ}
+        \centering\large\bfseries RAM 4096 word
+        \vskip0.15cm\small
+        Khởi tạo về 0 trước khi chạy.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Môi trường}
+        \centering\large\bfseries Icarus Verilog 12.0
+        \vskip0.15cm\small
+        Bus cho một giao dịch đang chờ.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.2cm
+  \keymsg{Ảnh chương trình và cấu hình được lưu cùng kết quả để lần chạy có thể tái tạo.}
 \end{frame}
 
 % 21 -------------------------------------------------------------------
@@ -502,7 +469,7 @@
     \node[blkacc,minimum width=3.6cm,minimum height=1.6cm,font=\small] (dut) at (0,0) {\sig{system_top}\\{\scriptsize 14 lõi + bus + RAM}};
     \node[blk,text width=2.9cm] (clk) at (-4.4,0.9) {Tạo clock 10 ns,\\reset 5 chu kỳ};
     \node[blk,text width=2.9cm] (chk) at (4.4,0.9) {Kiểm tra mỗi chu kỳ:\\X/Z, handshake, lỗi};
-    \node[blk,text width=2.9cm] (mon) at (-4.4,-0.95) {\sig{system_trace_monitor}\\{\scriptsize trace CSV}};
+    \node[blk,text width=2.9cm] (mon) at (-4.4,-0.95) {Event trace\\{\scriptsize CSV}};
     \node[blk,text width=2.9cm] (met) at (4.4,-0.95) {Bộ đếm hiệu năng\\{\scriptsize metrics CSV}};
     \draw[arr] (clk) -- (dut);
     \draw[arr] (dut) -- (chk);
@@ -515,23 +482,29 @@
 
 % 22 -------------------------------------------------------------------
 \begin{frame}{Watchdog và điều kiện thất bại}
-  \centering
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{4.6cm}L{8.4cm}}
-    \toprule
-    \hd{Điều kiện} & \hd{Ý nghĩa} \\
-    \midrule
-    Quá \textbf{250\,000 chu kỳ} (watchdog) & treo, deadlock hoặc livelock \\
-    \sig{X/Z} trên tín hiệu quan sát & chưa khởi tạo, nối dây sai \\
-    \sig{req_ready} hoặc \sig{rsp_valid} nhiều hơn 1 bit & arbiter hoặc định tuyến sai \\
-    \sig{req_ready} và \sig{rsp_valid} cùng lúc & vi phạm giao thức một giao dịch \\
-    \sig{rsp_error} khác 0 & truy cập địa chỉ không hợp lệ \\
-    \sig{fault} khác 0 & lõi gặp lệnh lạ hoặc lỗi bus \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.25cm
-  \notemsg{Bất kỳ điều kiện nào xảy ra: testbench in \sig{FAIL} kèm chu kỳ và trạng thái bus, rồi dừng bằng \sig{$fatal} với \textbf{mã thoát khác 0}, nên \sig{run_system_tests.ps1} báo lỗi ngay.}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}[colframe=bad!50,coltitle=bad]{Lỗi chức năng}
+        \begin{itemize}
+          \item Core báo \sig{fault} hoặc bus báo lỗi.
+          \item Tín hiệu có giá trị X/Z.
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}[colframe=signal!50,coltitle=signal]{Lỗi giao thức}
+        \begin{itemize}
+          \item Nhiều requester/response cùng được chọn.
+          \item Handshake vi phạm quy tắc một giao dịch.
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.15cm
+  \begin{center}
+    \bignum{250\,000 chu kỳ}{giới hạn để phát hiện treo hoặc không tiến triển}
+  \end{center}
+  \notemsg{Khi thất bại, testbench dừng với mã lỗi và ghi lại chu kỳ cùng trạng thái bus.}
 \end{frame}
 
 % 23 -------------------------------------------------------------------
@@ -539,7 +512,7 @@
   \begin{columns}[c]
     \begin{column}{0.46\textwidth}
       \centering
-      \begin{tikzpicture}[x=1cm,y=1cm]
+      \begin{tikzpicture}[x=1cm,y=1cm,scale=0.9,transform shape]
         \foreach \i in {0,...,13} {
           \node[draw=accent,fill=accentsoft,minimum width=0.42cm,minimum height=0.5cm,font=\tiny\bfseries] at (\i*0.45,0) {1};
         }
@@ -553,14 +526,14 @@
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \textbf{PASS chỉ khi tất cả đều đúng:}
-      \begin{enumerate}\small
-        \item \sig{done = 14'h3FFF}, \sig{fault = 0}
-        \item Bộ đếm cuối đúng bằng 140
-        \item \textbf{Mỗi} lõi: có lệnh retire, có request, có \sig{ll}, và đúng \textbf{10} lần \sig{sc} thành công
-      \end{enumerate}
-      \vskip0.2cm
-      {\small Điều kiện 3 bắt được trường hợp tổng đúng nhưng một lõi làm thay phần của lõi khác.}
+      \textbf{PASS khi đủ ba điều kiện:}
+      \begin{itemize}\small
+        \item 14 lõi done, không lõi nào fault.
+        \item Bộ đếm cuối bằng 140.
+        \item Mỗi lõi có đúng 10 lần \sig{sc} thành công.
+      \end{itemize}
+      \vskip0.15cm
+      {\scriptsize Trace còn xác nhận từng lõi có retire, request và LL.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -594,99 +567,98 @@
 % =====================================================================
 
 % 25 -------------------------------------------------------------------
-\begin{frame}{Metrics được thu thập}
-  \centering
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{4.2cm}L{8.8cm}}
-    \toprule
-    \hd{Chỉ số (mỗi lõi và toàn hệ thống)} & \hd{Định nghĩa} \\
-    \midrule
-    \sig{retired_instructions} & số lệnh commit ở WB, đếm đúng 1 lần mỗi lệnh \\
-    \sig{per_core_ipc} & lệnh retire của lõi / số chu kỳ của cửa sổ đo chung \\
-    \sig{accepted_memory_requests} & số yêu cầu bus được nhận \\
-    \sig{memory_stall_cycles} & chu kỳ lõi chờ phản hồi bus \\
-    \sig{max_wait_cycles}, \sig{max_bypass_requests} & độ công bằng: chờ lâu nhất, bị vượt mặt nhiều nhất \\
-    \sig{ll_completions}, \sig{sc_attempts/successes/failures} & thống kê LL/SC \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.25cm
-  \small Cửa sổ đo: từ cạnh clock đầu tiên sau reset tới cạnh lõi cuối cùng bật \sig{done}, tính cả hai đầu.
+\begin{frame}{Các chỉ số được đo}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Tiến độ}
+        \centering\large\bfseries Retire / IPC
+        \vskip0.15cm\small
+        Bao nhiêu lệnh hoàn tất trong mỗi chu kỳ.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Tranh chấp}
+        \centering\large\bfseries Request / stall
+        \vskip0.15cm\small
+        Mức chờ đợi trên bus dùng chung.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Đồng bộ}
+        \centering\large\bfseries LL/SC
+        \vskip0.15cm\small
+        Số lần thử, thành công và thất bại.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.2cm
+  \keymsg{Mọi chỉ số dùng chung một cửa sổ đo: từ sau reset đến khi lõi cuối cùng hoàn tất.}
 \end{frame}
 
 % 26 -------------------------------------------------------------------
-\begin{frame}{Event trace cho hoạt động hệ thống}
-  \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=6pt,right=6pt,top=5pt,bottom=5pt,
-    fontupper=\ttfamily\scriptsize\color{white}]
-    \textcolor{muted!40}{cycle,event\_index,event,core\_id,pc,instruction,address,read\_write,response,ll\_sc\_status,…}\\
-    5,0,retire,0,0x00400000,0x3c081001,,,,,,\\
-    5,1,retire,1,0x00400000,0x3c081001,,,,,,\\
-    38,0,mem\_complete,1,,,0x10010000,write,ok,\textcolor{signalsoft}{sc\_fail},0,0x00000000\\
-    38,1,\textcolor{signalsoft}{sc\_fail},1,,,0x10010000,,,,0,0x00000001\\
-    549,4,\textcolor{accentsoft}{core\_done},0,,,,,,,,\\
-    1071,4,\textcolor{accentsoft}{core\_done},1,,,,,,,,
-  \end{tcolorbox}
-  \vskip0.15cm
-  \begin{itemize}\small
-    \item Mỗi dòng là một sự kiện tại một cạnh clock: \sig{retire}, \sig{mem_req_accept}, \sig{mem_complete}, \sig{ll_reserve}, \sig{sc_success}, \sig{sc_fail}, \sig{core_done}, \sig{core_fault}.
-    \item \sig{core_id = 255} dùng cho sự kiện toàn hệ thống; \sig{event_index} sắp thứ tự các sự kiện cùng chu kỳ.
-    \item Lần chạy baseline: 4550 \sig{retire}, 2100 accept, 2100 complete, 1050 \sig{ll_reserve}, 140 \sig{sc_success}, 910 \sig{sc_fail}, 14 \sig{core_done}.
-  \end{itemize}
+\begin{frame}{Event trace: lần theo sự kiện hệ thống}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,node distance=1.1cm]
+    \node[blk,minimum width=2.8cm,minimum height=1.1cm] (a) {\textbf{Chu kỳ 38}\\Lõi 1 gửi \sig{sc}};
+    \node[blksig,minimum width=2.8cm,minimum height=1.1cm,right=of a] (b) {\textbf{SC thất bại}\\RAM không đổi};
+    \node[blkacc,minimum width=2.8cm,minimum height=1.1cm,right=of b] (c) {\textbf{Thử lại}\\đọc giá trị mới};
+    \draw[arr] (a) -- (b);
+    \draw[arracc] (b) -- (c);
+  \end{tikzpicture}
+  \vskip0.35cm
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{4\,550}{lệnh retire được ghi}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{2\,100}{giao dịch hoàn tất}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{14}{lõi hoàn tất}
+    \end{column}
+  \end{columns}
+  \vskip0.1cm
+  {\scriptsize\muted{Trace lưu từng sự kiện theo chu kỳ để truy ngược lỗi hoặc giải thích kết quả.}}
 \end{frame}
 
 % 27 -------------------------------------------------------------------
-\begin{frame}{Waveform để debug tín hiệu}
-  \begin{columns}[c]
-    \begin{column}{0.55\textwidth}
-      \centering
-      \begin{tikzpicture}[x=1cm,y=1cm]
-        \fill[ink] (-1.9,0.55) rectangle (5.9,-3.55);
-        \foreach \y/\t in {0.2/clk,-0.5/req\_valid[3:0],-1.2/req\_ready[3:0],-1.9/rsp\_valid[3:0],-2.6/done[13:0],-3.25/fault[13:0]} {
-          \node[font=\tiny\ttfamily,text=white,anchor=east] at (-0.15,\y) {\t};
-        }
-        \draw[accentsoft,line width=0.6pt] (0,0) \foreach \i in {0,...,9} { -- ++(0,0.35) -- ++(0.28,0) -- ++(0,-0.35) -- ++(0.28,0) };
-        \draw[signalsoft,line width=0.9pt] (0,-0.65) -- (0.56,-0.65) -- (0.56,-0.35) -- (2.24,-0.35) -- (2.24,-0.65) -- (5.6,-0.65);
-        \draw[signalsoft,line width=0.9pt] (0,-1.35) -- (1.12,-1.35) -- (1.12,-1.05) -- (1.68,-1.05) -- (1.68,-1.35) -- (5.6,-1.35);
-        \draw[signalsoft,line width=0.9pt] (0,-2.05) -- (1.68,-2.05) -- (1.68,-1.75) -- (2.24,-1.75) -- (2.24,-2.05) -- (5.6,-2.05);
-        \draw[accentsoft,line width=0.9pt] (0,-2.75) -- (4.48,-2.75) -- (4.48,-2.45) -- (5.6,-2.45);
-        \draw[muted!60,line width=0.9pt] (0,-3.4) -- (5.6,-3.4);
-      \end{tikzpicture}
-      \vskip0.1cm
-      {\scriptsize\muted{Hình minh họa. Thay bằng ảnh chụp GTKWave thật khi trình chiếu.}}
-    \end{column}
-    \begin{column}{0.41\textwidth}
-      \begin{itemize}\small
-        \item Bật bằng \sig{-DumpWave}: ghi \sig{waves/system_top.vcd}, mở bằng GTKWave.
-        \item Nên thêm ít tín hiệu: \sig{clk}, \sig{reset}, \sig{done}, \sig{fault}, \sig{retire_valid}, \sig{req_valid}, \sig{req_ready}, \sig{rsp_valid}.
-        \item Dùng trace CSV để tìm chu kỳ có vấn đề, rồi mở waveform đúng chỗ đó.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+\begin{frame}{Dùng waveform để tìm lỗi handshake}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,node distance=1.25cm]
+    \node[blkacc,minimum width=3.1cm,minimum height=1.3cm] (a) {\textbf{1. Tìm chu kỳ}\\Event trace};
+    \node[blksig,minimum width=3.1cm,minimum height=1.3cm,right=of a] (b) {\textbf{2. Mở tín hiệu}\\GTKWave / VCD};
+    \node[blk,minimum width=3.1cm,minimum height=1.3cm,right=of b] (c) {\textbf{3. Đối chiếu}\\request / response};
+    \draw[arracc] (a) -- (b);
+    \draw[arrsig] (b) -- (c);
+  \end{tikzpicture}
+  \vskip0.4cm
+  \keymsg{Trace giúp xác định \emph{khi nào}; waveform giúp giải thích \emph{vì sao}.}
+  \vskip0.15cm
+  {\small Waveform được xuất dưới dạng VCD và mở bằng GTKWave khi cần phân tích handshake.}
 \end{frame}
 
 % 28 -------------------------------------------------------------------
 \begin{frame}{Cách chạy lại system test}
-  \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
-    fontupper=\ttfamily\small\color{white}]
-    \textcolor{muted!40}{\# từ thư mục gốc repo cpu-14-core}\\
-    .\textbackslash scripts\textbackslash run\_system\_tests.ps1\hfill\textcolor{muted!40}{\# kiểm tra chức năng}\\
-    .\textbackslash scripts\textbackslash run\_system\_tests.ps1 -Trace\hfill\textcolor{muted!40}{\# + trace CSV}\\
-    .\textbackslash scripts\textbackslash run\_system\_tests.ps1 -Performance\hfill\textcolor{muted!40}{\# + metrics CSV}\\
-    .\textbackslash scripts\textbackslash run\_system\_tests.ps1 -DumpWave\hfill\textcolor{muted!40}{\# + VCD cho GTKWave}\\[4pt]
-    \textcolor{accentsoft}{PASS: 14 cores completed; shared counter=140 cycles=4467}
-  \end{tcolorbox}
-  \vskip0.2cm
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{4.6cm}L{8.4cm}}
-    \toprule
-    \hd{Kết quả sinh ra} & \hd{Vị trí (không commit vào Git)} \\
-    \midrule
-    Metrics & \sig{results/metrics/system_atomic_increment[_perf].csv} \\
-    Trace & \sig{results/traces/system_atomic_increment.csv} \\
-    Waveform & \sig{waves/system_top.vcd} \\
-    \bottomrule
-  \end{tabular}
+  \begin{center}
+    \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=10pt,right=10pt,top=10pt,bottom=10pt,
+      width=0.88\textwidth,fontupper=\ttfamily\Large\color{white}]
+      .\textbackslash scripts\textbackslash run\_system\_tests.ps1
+    \end{tcolorbox}
+  \end{center}
+  \vskip0.25cm
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{Chức năng}{PASS / FAIL}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{Trace}{CSV theo sự kiện}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \bignum{Waveform}{VCD để debug}
+    \end{column}
+  \end{columns}
+  \vskip0.1cm
+  {\scriptsize\muted{Có thể bật thêm \sig{-Trace}, \sig{-Performance} hoặc \sig{-DumpWave} để xuất dữ liệu phân tích.}}
 \end{frame}
 
 % =====================================================================
@@ -694,24 +666,28 @@
 % =====================================================================
 
 % 29 -------------------------------------------------------------------
-\begin{frame}{Regression liên quan sau tích hợp}
-  \centering
-  \footnotesize
-  \renewcommand{\arraystretch}{1.05}
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{2.2cm}L{4.4cm}L{4.0cm}C{1.6cm}}
-    \toprule
-    \hd{Phần} & \hd{Script} & \hd{Nội dung} & \hd{Kết quả} \\
-    \midrule
-    Phần 1 & \sig{run_core_tests.ps1} & 5 unit test + core đơn nhân & \yes\ 6/6 \\
-    Phần 2 & \sig{run_interconnect_tests.ps1} & lint + arbiter, RAM, bus, 14 cổng & \yes\ 4/4 \\
-    Phần 3 & \sig{run_llsc_tests.ps1} & LL/SC đơn vị, bus, 14 requester & \yes\ 4/4 \\
-    Phần 4 & \sig{run_system_tests.ps1} & 14 lõi, chức năng + hiệu năng & \yes\ 2/2 \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.12cm
-  \keymsg{Chạy lại toàn bộ 16 testbench trên nhánh \sig{main} sau khi tích hợp: \textbf{tất cả PASS} với Icarus Verilog 12.0.}
-  {\scriptsize\muted{Nhánh \sig{dev/sang}: thêm 5 workload LL/SC đa lõi (Phần 3: 9/9), chờ merge.}}
+\begin{frame}{Kiểm thử hồi quy sau tích hợp}
+  \begin{center}
+    \bignum{16 / 16}{bài kiểm thử hồi quy PASS sau tích hợp}
+  \end{center}
+  \vskip0.2cm
+  \begin{columns}[T]
+    \begin{column}{0.23\textwidth}\centering
+      \begin{card}{Phần 1}\centering Core\\6 tests\end{card}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      \begin{card}{Phần 2}\centering Bus và RAM\\4 tests\end{card}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      \begin{card}{Phần 3}\centering LL/SC\\4 tests\end{card}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      \begin{card}{Phần 4}\centering Toàn hệ thống\\2 tests\end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.2cm
+  \keymsg{Các test được chạy lại bằng Icarus Verilog 12.0 sau khi ghép hệ thống.}
+  {\scriptsize\muted{Bộ kiểm thử mở rộng ở nhánh phát triển chưa thuộc kết quả baseline này.}}
 \end{frame}
 
 % 30 -------------------------------------------------------------------
@@ -737,31 +713,31 @@
     \begin{column}{0.58\textwidth}
       \centering
       \begin{tikzpicture}[x=1cm,y=1cm]
-        \draw[line] (-0.3,0) -- (7.1,0);
-        \foreach \v in {0,50,100} {
-          \draw[line,dashed] (-0.3,\v*0.028) -- (7.1,\v*0.028);
-          \node[font=\tiny,text=muted,anchor=east] at (-0.35,\v*0.028) {\v};
+        \draw[line,line width=0.8pt] (0,0) -- (7.1,0);
+        \foreach \v in {0,50,100,150} {
+          \draw[line,dashed] (0,\v*0.018) -- (7.1,\v*0.018);
+          \node[font=\tiny,text=muted,anchor=east] at (-0.08,\v*0.018) {\v};
         }
         \foreach \i in {0,...,13} {
-          \pgfmathsetmacro{\h}{\i*10*0.028}
-          \fill[signal] (\i*0.5,0) rectangle ++(0.36,\h);
-          \node[font=\tiny,text=muted] at (\i*0.5+0.18,-0.22) {\i};
+          \pgfmathsetmacro{\h}{\i*10*0.018}
+          \fill[signal] (\i*0.5+0.15,0) rectangle ++(0.32,\h);
+          \node[font=\tiny,text=muted] at (\i*0.5+0.31,-0.22) {\i};
         }
         \node[font=\scriptsize,text=muted] at (3.4,-0.55) {mã lõi};
-        \node[font=\scriptsize\bfseries,text=signal,anchor=west] at (-0.3,4.05) {số lần \sig{sc} thất bại của từng lõi};
+        \node[font=\scriptsize\bfseries,text=signal,anchor=west] at (0,2.95) {SC thất bại theo mã lõi (lần)};
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.4\textwidth}
       \begin{itemize}\small
         \item IPC tổng: \textbf{1.0186} (= 4550 / 4467) cho \textbf{cả 14 lõi}.
         \item \sig{sc}: 1050 lần thử, \textbf{140} thành công, \textbf{910} thất bại rồi thử lại.
-        \item Lõi \sig{i} thất bại \textbf{10\texttimes i} lần: thứ tự Round-Robin làm lõi số nhỏ xong trước (lõi 0 ở chu kỳ 549).
-        \item Bus chỉ cho 1 giao dịch mỗi lúc, nên đây là \textbf{giới hạn của bus}, không phải của core.
+        \item Bus một giao dịch mỗi lúc là nút thắt trong workload này.
       \end{itemize}
     \end{column}
   \end{columns}
   \vskip0.1cm
-  {\scriptsize\muted{Số liệu mô phỏng RTL với bus single-outstanding, không phải tốc độ chip thật.}}
+  {\scriptsize\muted{Trong workload này, lõi i thất bại 10i lần; thứ tự Round-Robin làm lõi nhỏ hoàn tất trước.}}
+  {\scriptsize\muted{Số liệu mô phỏng RTL; không đại diện cho tốc độ chip thật.}}
 \end{frame}
 
 % 32 -------------------------------------------------------------------
@@ -867,6 +843,7 @@
     \hd{Chỉ số} & \hd{Kết quả} \\
     \midrule
     Chương trình & \sig{system_atomic_increment} (11 lệnh, \sig{K = 10}) \\
+    SHA-256 ảnh chương trình & \sig{61dc2bb3…fd7ab60b} (đầy đủ trong metrics) \\
     Cấu hình & 14 lõi, bus 1 giao dịch, IMEM và DMEM 4096 word \\
     Trình mô phỏng & Icarus Verilog 12.0 (devel), \sig{vvp} \\
     Chu kỳ hệ thống & 4467 \\

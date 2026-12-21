@@ -5,14 +5,26 @@
 \beamer@subsectionintoc {1}{3}{Hazard và đảm bảo pipeline chạy đúng}{24}{0}{1}
 \beamer@subsectionintoc {1}{4}{Interface và trạng thái core}{32}{0}{1}
 \beamer@subsectionintoc {1}{5}{RTL, kiểm thử và bàn giao}{38}{0}{1}
-\beamer@subsectionintoc {1}{6}{Phụ lục cho phần hỏi đáp}{43}{0}{1}
-\beamer@sectionintoc {2}{PHẦN 2 -- Memory và interconnect}{48}{0}{2}
-\beamer@sectionintoc {3}{PHẦN 3 -- LL/SC và cơ chế đồng bộ}{48}{0}{3}
-\beamer@sectionintoc {4}{PHẦN 4 -- Ghép hệ thống 14 core, workload tích hợp, kết quả và giới hạn}{48}{0}{4}
-\beamer@subsectionintoc {4}{1}{Mục tiêu và kiến trúc tích hợp}{48}{0}{4}
-\beamer@subsectionintoc {4}{2}{Cấu trúc hệ thống 14 lõi}{54}{0}{4}
-\beamer@subsectionintoc {4}{3}{Tích hợp bus và đồng bộ hóa}{61}{0}{4}
-\beamer@subsectionintoc {4}{4}{Workload và tiêu chí đúng sai}{66}{0}{4}
-\beamer@subsectionintoc {4}{5}{Quan sát, trace và đo hiệu năng}{75}{0}{4}
-\beamer@subsectionintoc {4}{6}{Kết quả và kết luận}{80}{0}{4}
-\beamer@subsectionintoc {4}{7}{Phụ lục}{85}{0}{4}
+\beamer@subsectionintoc {1}{6}{Phụ lục}{41}{0}{1}
+\beamer@sectionintoc {2}{PHẦN 2 -- Memory và interconnect}{46}{0}{2}
+\beamer@subsectionintoc {2}{1}{Mục tiêu, phạm vi và quyết định thiết kế}{46}{0}{2}
+\beamer@subsectionintoc {2}{2}{Bản đồ bộ nhớ, Instruction ROM và Shared Data RAM}{51}{0}{2}
+\beamer@subsectionintoc {2}{3}{Phân xử Round-Robin 14 cổng và định tuyến tín hiệu}{55}{0}{2}
+\beamer@subsectionintoc {2}{4}{Bộ điều khiển bus và hook LL/SC}{60}{0}{2}
+\beamer@subsectionintoc {2}{5}{Cấu trúc RTL, kiểm thử, kết quả và bàn giao}{65}{0}{2}
+\beamer@subsectionintoc {2}{6}{Phụ lục}{70}{0}{2}
+\beamer@sectionintoc {3}{PHẦN 3 -- LL/SC và cơ chế đồng bộ}{74}{0}{3}
+\beamer@subsectionintoc {3}{1}{Bài toán đồng bộ}{74}{0}{3}
+\beamer@subsectionintoc {3}{2}{Ngữ nghĩa LL/SC}{80}{0}{3}
+\beamer@subsectionintoc {3}{3}{Thiết kế phần cứng}{86}{0}{3}
+\beamer@subsectionintoc {3}{4}{Kiểm chứng}{97}{0}{3}
+\beamer@subsectionintoc {3}{5}{Kết quả và kết luận}{106}{0}{3}
+\beamer@subsectionintoc {3}{6}{Phụ lục}{111}{0}{3}
+\beamer@sectionintoc {4}{PHẦN 4 -- Tích hợp và kiểm chứng hệ thống 14 lõi}{116}{0}{4}
+\beamer@subsectionintoc {4}{1}{Mục tiêu và kiến trúc tích hợp}{116}{0}{4}
+\beamer@subsectionintoc {4}{2}{Cấu trúc hệ thống 14 lõi}{122}{0}{4}
+\beamer@subsectionintoc {4}{3}{Tích hợp bus và đồng bộ hóa}{129}{0}{4}
+\beamer@subsectionintoc {4}{4}{Workload và tiêu chí đúng sai}{134}{0}{4}
+\beamer@subsectionintoc {4}{5}{Quan sát, trace và đo hiệu năng}{143}{0}{4}
+\beamer@subsectionintoc {4}{6}{Kết quả và kết luận}{148}{0}{4}
+\beamer@subsectionintoc {4}{7}{Phụ lục}{153}{0}{4}

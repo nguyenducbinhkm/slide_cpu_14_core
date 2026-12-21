@@ -14,11 +14,11 @@
 % =====================================================================
 
 % 2 --------------------------------------------------------------------
-\begin{frame}{Thông điệp chính của Phần 1}
+\begin{frame}{Mục tiêu chính của Phần 1}
   \keymsg{Phần 1 tạo ra \textbf{một core MIPS32 32-bit, in-order, pipeline 5 tầng} với giao diện cố định, để Phần 2--4 tái sử dụng nguyên vẹn cho cả 14 lõi.}
   \vskip0.2cm
   \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.88,transform shape]
     \node[blkacc,minimum width=4.2cm,minimum height=2.5cm,font=\normalsize] (core) at (0,0)
       {\textbf{core}\\[2pt]{\small MIPS32 \textperiodcentered\ 5 tầng \textperiodcentered\ in-order}};
     % trái: clock, reset, id
@@ -56,12 +56,11 @@
         \draw[arr,dashed] (t3.north) -- (t2.south) node[midway,right,lab] {gắn vào \sig{bus_ctrl}};
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.42\textwidth}
+    \begin{column}{0.4\textwidth}
       \begin{itemize}
         \item Core là \textbf{khối được nhân bản}: một thiết kế, 14 instance.
         \item Phần 2 và 3 xây phần \textbf{bên ngoài} core: bộ nhớ, bus, đồng bộ.
         \item Phần 4 \textbf{ghép} tất cả và kiểm chứng toàn hệ thống.
-        \item Phần này chỉ trình bày bên trong core; Phần 2--4 do các bạn khác trình bày.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -71,7 +70,7 @@
 % 5 --------------------------------------------------------------------
 \begin{frame}{Ranh giới: bên trong và bên ngoài core}
   \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
+  \begin{tikzpicture}[x=0.9cm,y=1cm]
     \node[zone,draw=accent,fit={(-0.2,-2.3) (6.2,2.15)},inner sep=0pt] (zin) {};
     \node[font=\normalsize\bfseries,text=accent,anchor=north west,xshift=0.18cm,yshift=-0.15cm] at (zin.north west) {Bên trong core (Phần 1)};
     \foreach \x/\y/\t in {0.9/0.8/PC + IF,2.9/0.8/Pipeline\\registers,4.9/0.8/control\_unit,
@@ -95,24 +94,25 @@
 % 6 --------------------------------------------------------------------
 \begin{frame}{Các quyết định thiết kế nền tảng}
   \centering
-  \fontsize{9.5}{10.2}\selectfont
-  \renewcommand{\arraystretch}{1.0}
-  \setlength{\tabcolsep}{3pt}
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{3.0cm}L{6.0cm}L{4.0cm}}
-    \toprule
-    \hd{Hạng mục} & \hd{Quyết định (baseline v1)} & \hd{Lý do} \\
-    \midrule
-    Tập lệnh & MIPS32 subset, 29 lệnh & Vừa đủ cho workload, khớp MARS \\
-    Thứ tự thực thi & In-order, mỗi chu kỳ nạp 1 lệnh & Đơn giản, dễ kiểm chứng \\
-    Pipeline & 5 tầng IF -- ID -- EX -- MEM -- WB & Mô hình MIPS kinh điển \\
-    Rẽ nhánh & Quyết định ở EX, \textbf{không delay slot} & Khớp chế độ mặc định MARS \\
-    Bộ nhớ dữ liệu & \sig{lw/sw/ll/sc} theo word, căn lề 4 byte & Bus không cần byte lane \\
-    Instruction ROM & Đọc tổ hợp, bắt đầu \sig{0x00400000} & IF không phải chờ \\
-    Data bus & Tối đa 1 giao dịch đang chờ & Không phát lệnh nhớ lặp \\
-    Reset & Đồng bộ, mức cao & Một quy tắc cho toàn hệ thống \\
-    \bottomrule
-  \end{tabular}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Thực hiện}
+        \centering In-order\\5 tầng\\29 lệnh
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Điều khiển}
+        \centering Nhánh quyết định ở EX\\Không delay slot
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Giao tiếp}
+        \centering Truy cập theo word\\Tối đa một giao dịch chờ
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.35cm
+  \keymsg{Baseline ưu tiên \textbf{giao diện đơn giản, hành vi xác định và dễ kiểm thử}.}
 \end{frame}
 
 % =====================================================================
@@ -122,25 +122,28 @@
 % 7 --------------------------------------------------------------------
 \begin{frame}{MIPS32 subset được hỗ trợ}
   \centering
-  \footnotesize
-  \renewcommand{\arraystretch}{1.0}
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{2.5cm}L{6.2cm}L{4.4cm}}
-    \toprule
-    \hd{Nhóm} & \hd{Lệnh} & \hd{Ghi chú} \\
-    \midrule
-    Số học & \sig{addu subu addiu} & Cộng/trừ không trap (wrap $2^{32}$) \\
-    Logic & \sig{and or xor nor andi ori xori lui} & Immediate logic mở rộng 0 \\
-    So sánh & \sig{slt sltu slti sltiu} & Có dấu và không dấu \\
-    Dịch bit & \sig{sll srl sra} & Số bit dịch lấy từ \sig{shamt} \\
-    Load / store & \sig{lw sw} & Word, căn lề 4 byte \\
-    Nguyên tử & \sig{ll sc} & Kết quả \sig{sc} do Phần 3 quyết định \\
-    Nhánh / nhảy & \sig{beq bne j jal jr} & Không delay slot \\
-    Hệ thống & \sig{mfc0 syscall} & Count, CoreID; \sig{syscall} = kết thúc \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.15cm
-  \keymsg{\small Tổng cộng \textbf{29 lệnh}. Chương trình dùng \sig{addu/subu/addiu} thay cho \sig{add/sub/addi} vì core không có ngoại lệ tràn số.}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Tính toán}
+        Số học, logic, so sánh và dịch bit
+      \end{card}
+      \vskip0.2cm
+      \begin{card}{Bộ nhớ}
+        \sig{lw/sw} và cặp nguyên tử \sig{ll/sc}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Điều khiển}
+        Nhánh và nhảy, không có delay slot
+      \end{card}
+      \vskip0.2cm
+      \begin{card}{Hệ thống}
+        \sig{mfc0} đọc Count/CoreID; \sig{syscall} kết thúc chương trình
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.25cm
+  \keymsg{\textbf{29 lệnh} đủ cho workload; phép cộng/trừ dùng biến thể không trap vì core không xử lý ngoại lệ tràn số.}
 \end{frame}
 
 % 8 --------------------------------------------------------------------
@@ -160,46 +163,25 @@
     \node[font=\tiny,text=muted] at (0.4,3.85) {31}; \node[font=\tiny,text=muted] at (31.6,3.85) {0};
   \end{tikzpicture}
   \vskip0.15cm
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}\small
-      \begin{itemize}
-        \item \textcolor{sky}{\textbf{opcode}} (6 bit cao) chọn nhóm lệnh.
-        \item Khi \sig{opcode = 0}, \textcolor{signal}{\textbf{funct}} chọn phép R-type.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}\small
-      \begin{itemize}
-        \item \sig{mfc0}: \sig{rs = 0}, \sig{sel = 0}; \sig{rd} chọn thanh ghi CP0.
-        \item Trường dự trữ phải bằng 0, sai là \sig{fault}.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+  \keymsg{\small \textbf{opcode} chọn nhóm lệnh; với R-type, \textbf{funct} chọn phép toán. Mã hóa sai hoặc trường dự trữ khác 0 sẽ gây \sig{fault}.}
 \end{frame}
 
 % 9 --------------------------------------------------------------------
 \begin{frame}{Lệnh ngoài phạm vi và chính sách lỗi}
   \begin{columns}[T]
     \begin{column}{0.47\textwidth}
-      \begin{card}{Hỗ trợ}
-        \sig{addu $t0, $t1, $t2}\\
-        \sig{addiu $t3, $zero, 10}\\
-        \sig{ll $t2, 0($t0)} / \sig{sc $t2, 0($t0)}\\
-        \sig{mfc0 $t9, $15}\\
-        \sig{syscall}
+      \begin{card}{Trong phạm vi}
+        \centering Số học, bộ nhớ, nhánh/nhảy\\và các lệnh hệ thống đã chọn
       \end{card}
     \end{column}
     \begin{column}{0.49\textwidth}
-      \begin{card}[colframe=bad!40,coltitle=bad]{Ngoài phạm vi \textrightarrow\ \sig{fault}}
-        \sig{add sub addi} \muted{(trap tràn số)}\\
-        \sig{lb lh sb sh} \muted{(byte/halfword)}\\
-        \sig{sllv srlv srav jalr}\\
-        \sig{mult div mfhi mflo}\\
-        \sig{mtc0}, branch-likely, ngắt
+      \begin{card}[colframe=bad!40,coltitle=bad]{Ngoài phạm vi}
+        Lệnh chưa hỗ trợ, mã hóa sai hoặc truy cập lỗi
       \end{card}
     \end{column}
   \end{columns}
   \vskip0.2cm
-  \keymsg{Lệnh không hỗ trợ hoặc mã hóa sai bật \sig{fault} (giữ nguyên tới reset) và dừng core \textbf{trước khi} tạo bất kỳ thay đổi kiến trúc nào: không ghi thanh ghi, không phát giao dịch bộ nhớ.}
+  \keymsg{Gặp lỗi, core bật \sig{fault} và dừng \textbf{trước mọi thay đổi kiến trúc}: không ghi thanh ghi, không phát giao dịch bộ nhớ.}
 \end{frame}
 
 % 10 -------------------------------------------------------------------
@@ -259,16 +241,7 @@
   \centering
   \pipeline[0.92]{0}
   \vskip0.35cm
-  \small
-  \begin{tabular}{C{2.35cm}C{2.35cm}C{2.35cm}C{2.35cm}C{2.35cm}}
-    Đọc lệnh tại PC từ ROM riêng &
-    Giải mã, đọc 2 thanh ghi, mở rộng immediate &
-    ALU, so sánh nhánh, quyết định nhảy &
-    Giao dịch \sig{lw/sw/ll/sc} trên data bus &
-    Ghi thanh ghi, báo retire \\
-  \end{tabular}
-  \vskip0.3cm
-  \keymsg{Lý tưởng: mỗi chu kỳ một lệnh hoàn tất. Các lệnh chạy \textbf{chồng lên nhau}, nên cần cơ chế xử lý xung đột (Phần C).}
+  \keymsg{Năm tầng xử lý các lệnh \textbf{chồng lấp}: lý tưởng, mỗi chu kỳ một lệnh retire. Hazard được xử lý để giữ đúng kết quả.}
 \end{frame}
 
 % 12 -------------------------------------------------------------------
@@ -276,12 +249,8 @@
   \centering\pipeline[0.62]{1}\par\vskip0.3cm
   \begin{columns}[c]
     \begin{column}{0.5\textwidth}
-      \begin{itemize}
-        \item Sau reset, PC = \sig{0x00400000} (gốc \sig{.text} của MARS).
-        \item Core đưa \sig{imem_addr = PC} sang ROM riêng của nó.
-        \item ROM trả \sig{imem_data} \textbf{ngay trong chu kỳ} (đọc tổ hợp): IF không bao giờ phải chờ.
-        \item PC kế tiếp: \sig{PC + 4}, hoặc địa chỉ đích khi EX báo nhảy.
-      \end{itemize}
+      \small
+      Sau reset, PC bắt đầu tại \sig{0x00400000}. ROM riêng trả instruction ngay trong chu kỳ; PC tăng 4, trừ khi EX yêu cầu chuyển hướng.
     \end{column}
     \begin{column}{0.44\textwidth}
       \centering
@@ -302,7 +271,7 @@
 \begin{frame}{ID -- Decode và tạo tín hiệu điều khiển}
   \centering\pipeline[0.62]{2}\par\vskip0.3cm
   \begin{columns}[c]
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.55\textwidth}
       \centering
       \begin{tikzpicture}[x=1cm,y=1cm]
         \node[blk,font=\scriptsize] (ins) at (0,0) {instruction\\32 bit};
@@ -313,13 +282,9 @@
         \draw[arr] (ins) -- (dec);
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.5\textwidth}
-      \begin{itemize}
-        \item \sig{control_unit} đọc \sig{opcode/funct} và sinh gói tín hiệu điều khiển cho các tầng sau.
-        \item Nó cũng báo lệnh có \textbf{thực sự dùng} \sig{rs}, \sig{rt} không, để không tạo stall giả (ví dụ \sig{lui}).
-        \item Cùng lúc: \sig{regfile} đọc 2 toán hạng, \sig{imm_gen} mở rộng immediate.
-        \item Tất cả được chốt vào thanh ghi ID/EX.
-      \end{itemize}
+    \begin{column}{0.4\textwidth}
+      \small
+      \sig{control_unit} giải mã lệnh và đánh dấu toán hạng thực sự cần dùng để tránh stall giả. Đồng thời, regfile đọc hai nguồn, \sig{imm_gen} tạo immediate; kết quả được chốt vào ID/EX.
     \end{column}
   \end{columns}
 \end{frame}
@@ -329,7 +294,7 @@
   \begin{columns}[c]
     \begin{column}{0.5\textwidth}
       \centering
-      \begin{tikzpicture}[x=1cm,y=1cm]
+      \begin{tikzpicture}[x=1cm,y=1cm,scale=0.88,transform shape]
         \foreach \i in {0,...,31} {
           \pgfmathtruncatemacro{\c}{mod(\i,8)}
           \pgfmathtruncatemacro{\r}{\i/8}
@@ -343,12 +308,8 @@
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.45\textwidth}
-      \begin{itemize}
-        \item 32 thanh ghi đa dụng, mỗi thanh ghi 32 bit.
-        \item \textbf{2 cổng đọc} (\sig{rs}, \sig{rt}) ở ID, \textbf{1 cổng ghi} ở WB.
-        \item Ghi rồi đọc cùng chu kỳ: đọc ra giá trị mới (write-through), nên lệnh ở ID không cần thêm đường forwarding.
-        \item Reset xóa cả 32 thanh ghi.
-      \end{itemize}
+      \small
+      \textbf{32 thanh ghi × 32 bit}: hai cổng đọc tại ID, một cổng ghi tại WB. Ghi rồi đọc cùng chu kỳ trả về giá trị mới; reset xóa toàn bộ.
     \end{column}
   \end{columns}
 \end{frame}
@@ -356,29 +317,32 @@
 % 15 -------------------------------------------------------------------
 \begin{frame}{Immediate Generator}
   \centering\pipeline[0.62]{2}\par\vskip0.3cm
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{2.6cm}L{3.4cm}L{6.4cm}}
-    \toprule
-    \hd{Kiểu} & \hd{Dùng cho} & \hd{Ví dụ với \sig{imm16 = 0xFFF0}} \\
-    \midrule
-    Mở rộng dấu & \sig{addiu slti sltiu}, \sig{lw sw ll sc}, nhánh & \sig{0xFFFFFFF0} (= $-16$) \\
-    Mở rộng 0 & \sig{andi ori xori} & \sig{0x0000FFF0} \\
-    Dịch lên 16 bit & \sig{lui} & \sig{0xFFF00000} \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.3cm
-  \begin{itemize}\small
-    \item Đích nhánh: \sig{PC + 4 + (SignExt(imm16) << 2)}.
-    \item Đích \sig{j/jal}: \sig{{(PC+4)[31:28], target26, 00}}.
-  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Mở rộng dấu}
+        \centering Số học, bộ nhớ, nhánh\\\sig{0xFFF0} $\to$ \sig{0xFFFFFFF0}
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Mở rộng 0}
+        \centering Logic immediate\\\sig{0xFFF0} $\to$ \sig{0x0000FFF0}
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Dịch 16 bit}
+        \centering \sig{lui}\\\sig{0xFFF0} $\to$ \sig{0xFFF00000}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.25cm
+  \keymsg{\small Nhánh dùng \sig{PC+4+(SignExt(imm16) << 2)}; \sig{j/jal} ghép vùng địa chỉ từ \sig{PC+4} với target26.}
 \end{frame}
 
 % 16 -------------------------------------------------------------------
 \begin{frame}{EX -- ALU và phép toán}
   \centering\pipeline[0.62]{3}\par\vskip0.3cm
   \begin{columns}[c]
-    \begin{column}{0.42\textwidth}
+    \begin{column}{0.46\textwidth}
       \centering
       \begin{tikzpicture}[x=1cm,y=1cm]
         \draw[accent,line width=1pt,fill=accentsoft] (0,1.2) -- (1.6,0.5) -- (1.6,-0.5) -- (0,-1.2) -- (0,-0.3) -- (0.35,0) -- (0,0.3) -- cycle;
@@ -389,14 +353,9 @@
         \draw[arr] (0.8,-1.75) -- (0.8,-0.9) node[pos=0,below,lab] {phép toán};
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.54\textwidth}
-      \begin{itemize}
-        \item \textbf{Cộng/trừ} không trap (\sig{addu subu addiu}), cũng dùng tính địa chỉ \sig{lw/sw/ll/sc}.
-        \item \textbf{Logic}: \sig{and or xor nor}, và \sig{lui}.
-        \item \textbf{So sánh}: \sig{slt} có dấu, \sig{sltu} không dấu.
-        \item \textbf{Dịch}: \sig{sll srl sra} theo \sig{shamt}.
-        \item Toán hạng vào ALU đã qua \textbf{mux forwarding}.
-      \end{itemize}
+    \begin{column}{0.48\textwidth}
+      \small
+      ALU thực hiện cộng/trừ địa chỉ, logic, so sánh có dấu/không dấu và dịch theo \sig{shamt}. Mọi toán hạng đều qua \textbf{forwarding} trước khi tính.
     \end{column}
   \end{columns}
 \end{frame}
@@ -418,12 +377,8 @@
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \begin{itemize}
-        \item \sig{beq/bne} so sánh 2 toán hạng \textbf{đã forwarding}.
-        \item \sig{j/jal}: đích giả trực tiếp; \sig{jr}: đích = giá trị \sig{rs}.
-        \item \sig{jal} ghi \sig{PC + 4} vào \sig{$31}.
-        \item Khi nhảy: PC nhận đích, \textbf{2 lệnh trẻ hơn} đang ở IF và ID bị flush.
-      \end{itemize}
+      \small
+      EX quyết định nhánh trên toán hạng đã forwarding; \sig{j/jal} dùng đích trực tiếp, \sig{jr} dùng \sig{rs}. \sig{jal} lưu \sig{PC+4} vào \sig{$31}; redirect sẽ flush hai lệnh trẻ hơn.
     \end{column}
   \end{columns}
 \end{frame}
@@ -431,23 +386,28 @@
 % 18 -------------------------------------------------------------------
 \begin{frame}{MEM -- Lệnh truy cập dữ liệu}
   \centering\pipeline[0.62]{4}\par\vskip0.3cm
-  \small
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{1.5cm}C{1.6cm}C{1.3cm}C{1.3cm}L{6.0cm}}
-    \toprule
-    \hd{Lệnh} & \hd{req\_write} & \hd{req\_ll} & \hd{req\_sc} & \hd{Kết quả ghi về} \\
-    \midrule
-    \sig{lw} & 0 & 0 & 0 & \sig{rsp_rdata} vào \sig{rt} \\
-    \sig{sw} & 1 & 0 & 0 & không ghi thanh ghi \\
-    \sig{ll} & 0 & 1 & 0 & \sig{rsp_rdata} vào \sig{rt} \\
-    \sig{sc} & 1 & 0 & 1 & \sig{rsp_sc_success} (1/0) vào \sig{rt} \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.3cm
-  \begin{itemize}\small
-    \item \sig{req_addr} là địa chỉ byte (chia hết cho 4); \sig{req_be = 4'b1111}; \sig{req_wdata} = giá trị \sig{rt} (với \sig{sc} là giá trị trước lệnh).
-    \item Mỗi lệnh nhớ phát \textbf{đúng một} giao dịch.
-  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Đọc}
+        \centering \sig{lw / ll}\\
+        Phản hồi ghi vào \sig{rt}.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Ghi}
+        \centering \sig{sw}\\
+        Gửi dữ liệu từ \sig{rt} ra bộ nhớ.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Ghi có điều kiện}
+        \centering \sig{sc}\\
+        Ghi kết quả thành công/thất bại vào \sig{rt}.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.25cm
+  \keymsg{\small Địa chỉ theo word, căn lề 4 byte; mỗi lệnh nhớ phát \textbf{đúng một} giao dịch.}
 \end{frame}
 
 % 19 -------------------------------------------------------------------
@@ -469,12 +429,7 @@
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \begin{itemize}
-        \item Chọn đúng một nguồn kết quả rồi ghi vào thanh ghi đích.
-        \item \sig{retire_valid} bật đúng 1 chu kỳ cho mỗi lệnh commit, kèm \sig{retire_pc} và \sig{retire_instr}.
-        \item Testbench và bộ đếm hiệu năng của Phần 4 đếm lệnh tại đây.
-        \item \sig{syscall} retire \textrightarrow\ \sig{done}.
-      \end{itemize}
+      \small WB chọn kết quả và ghi vào thanh ghi đích. Mỗi lệnh commit phát một chu kỳ \sig{retire_valid} kèm \sig{retire_pc} và \sig{retire_instr}; \sig{syscall} retire sẽ bật \sig{done}.
     \end{column}
   \end{columns}
 \end{frame}
@@ -482,15 +437,25 @@
 % 20 -------------------------------------------------------------------
 \begin{frame}{Một lệnh đi qua core như thế nào?}
   \centering
-  \small Ví dụ: \sig{addu $t0, $t1, $t2} \quad (\sig{$t1 = 5}, \sig{$t2 = 7})
-  \vskip0.25cm
-  \begin{tabular}{L{1.3cm}C{2.1cm}C{2.1cm}C{2.1cm}C{2.1cm}C{2.1cm}}
-    & \hd{C1} & \hd{C2} & \hd{C3} & \hd{C4} & \hd{C5} \\
-    \sig{addu} & \cs{IF} & \cs{ID} & \cs{EX} & \cs{MEM} & \cs{WB} \\
-    & {\scriptsize đọc lệnh tại PC} & {\scriptsize giải mã; đọc \sig{$t1}=5, \sig{$t2}=7} & {\scriptsize ALU: 5 + 7 = 12} & {\scriptsize không truy cập bus, chỉ đi qua} & {\scriptsize ghi 12 vào \sig{$t0}; \sig{retire_valid}=1} \\
-  \end{tabular}
+  \small Ví dụ: \sig{addu $t0, $t1, $t2}, với \sig{$t1=5} và \sig{$t2=7}.
   \vskip0.35cm
-  \keymsg{Một lệnh mất 5 chu kỳ để hoàn tất, nhưng nhờ chạy chồng lên nhau, \textbf{mỗi chu kỳ có một lệnh mới vào và một lệnh hoàn tất} khi không có xung đột.}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \foreach \x/\stage/\action in {
+      0/IF/{lấy lệnh},
+      2.3/ID/{đọc 5 và 7},
+      4.6/EX/{tính 12},
+      6.9/MEM/{đi qua},
+      9.2/WB/{ghi kết quả}
+    } {
+      \node[stage,minimum width=1.8cm,minimum height=1.25cm] (s\stage) at (\x,0)
+        {\stage\\[-1pt]{\scriptsize\mdseries\action}};
+    }
+    \foreach \a/\b in {IF/ID,ID/EX,EX/MEM,MEM/WB} {
+      \draw[arr] (s\a.east) -- (s\b.west);
+    }
+  \end{tikzpicture}
+  \vskip0.35cm
+  \keymsg{Lệnh này hoàn tất sau 5 tầng. Khi không có xung đột, các lệnh chồng lấp để pipeline có thể retire một lệnh mỗi chu kỳ.}
 \end{frame}
 
 % =====================================================================
@@ -500,24 +465,21 @@
 % 21 -------------------------------------------------------------------
 \begin{frame}{Vì sao pipeline cần Hazard Unit?}
   \begin{columns}[c]
-    \begin{column}{0.57\textwidth}
+    \begin{column}{0.55\textwidth}
       \small
-      \begin{tabular}{L{2.7cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}}
+      \begin{tabular}{L{2.3cm}C{0.7cm}C{0.7cm}C{0.7cm}C{0.7cm}C{0.7cm}}
         & \hd{C1} & \hd{C2} & \hd{C3} & \hd{C4} & \hd{C5} \\
-        \sig{addu $t0,…} & \cs{IF} & \cs{ID} & \cs{EX} & \cs{MEM} & \cs{WB} \\
-        \sig{subu $t3,$t0,…} & & \cs{IF} & \cst{ID} & \cs{EX} & \cs{MEM} \\
+        \sig{addu $t0,…} & \cs{IF} & \cs{ID} & \cs{EX} & {\scriptsize\cs{MEM}} & \cs{WB} \\
+        \sig{subu $t3,$t0,…} & & \cs{IF} & \cst{ID} & \cs{EX} & {\scriptsize\cs{MEM}} \\
       \end{tabular}
       \vskip0.3cm
-      \begin{itemize}\small
-        \item \sig{subu} đọc \sig{$t0} ở C3, nhưng \sig{addu} tới C5 mới ghi.
-        \item Không xử lý thì \sig{subu} dùng \textbf{giá trị cũ}.
-      \end{itemize}
+      \small \sig{subu} cần \sig{$t0} trước khi \sig{addu} ghi vào: nếu không xử lý, nó đọc \textbf{giá trị cũ}.
     \end{column}
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.38\textwidth}
       \begin{card}{Ba loại xung đột}
-        \textbf{Dữ liệu}: lệnh sau cần kết quả lệnh trước.\\[2pt]
-        \textbf{Điều khiển}: đã nạp lệnh sai đường khi nhánh được lấy.\\[2pt]
-        \textbf{Bộ nhớ}: bus chưa trả lời, phải chờ.
+        \textbf{Dữ liệu}: cần kết quả chưa ghi.\\[2pt]
+        \textbf{Nhánh}: lệnh sai đường đã được nạp.\\[2pt]
+        \textbf{Bus}: phản hồi chưa sẵn sàng.
       \end{card}
     \end{column}
   \end{columns}
@@ -538,12 +500,7 @@
       node[pos=0.5,above,font=\scriptsize\bfseries,text=signal] {(2) MEM/WB};
   \end{tikzpicture}
   \vskip0.2cm
-  \begin{itemize}\small
-    \item Kết quả vừa tính xong được đưa \textbf{thẳng} về đầu vào ALU, không đợi ghi vào regfile.
-    \item Hai lệnh trước cùng ghi một thanh ghi: lấy kết quả \textbf{mới nhất} (EX/MEM thắng MEM/WB).
-    \item Không forward vào \sig{$zero}; kết quả load không forward trước khi bus trả lời.
-    \item Dùng cho cả toán hạng ALU, dữ liệu \sig{sw}, và toán hạng so sánh nhánh/\sig{jr}.
-  \end{itemize}
+  \keymsg{\small Kết quả được chuyển thẳng tới toán hạng cần dùng — kể cả ALU, \sig{sw}, nhánh và \sig{jr}. Khi trùng nguồn, ưu tiên kết quả mới nhất (EX/MEM); load chỉ forward sau phản hồi bus.}
 \end{frame}
 
 % 23 -------------------------------------------------------------------
@@ -558,11 +515,7 @@
     \muted{bubble} & & & & \csx{—} & \csx{EX} & \csx{MEM} & \csx{WB} \\
   \end{tabular}
   \vskip0.3cm
-  \begin{itemize}\small
-    \item Dữ liệu của \sig{lw} chỉ có sau khi bus trả lời ở MEM, trễ một nhịp so với lúc \sig{addu} cần ở EX.
-    \item Hazard unit phát hiện ở ID: \textbf{giữ PC và IF/ID}, chèn \textbf{bubble} vào EX.
-    \item Chu kỳ sau, \sig{addu} nhận giá trị qua forwarding MEM/WB.
-  \end{itemize}
+  \keymsg{\small Load-use cần \textbf{một bubble}: giữ PC/IF-ID, rồi forward kết quả load từ MEM/WB tới \sig{addu}.}
   \vskip-0.1cm
   {\scriptsize\muted{Giản đồ minh họa, chưa tính các chu kỳ chờ bus (slide 25).}}
 \end{frame}
@@ -579,20 +532,7 @@
     \sig{L: …} \muted{(đích)} & & & & \cs{IF} & \cs{ID} & \cs{EX} & \cs{MEM} \\
   \end{tabular}
   \vskip0.3cm
-  \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \begin{itemize}\small
-        \item Nhánh được quyết định ở EX (C3).
-        \item 2 lệnh đã nạp theo đường sai bị biến thành bubble: \textbf{không ghi gì}.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{itemize}\small
-        \item Không có delay slot: lệnh ngay sau nhánh \textbf{không} được thực thi.
-        \item Chi phí: 2 chu kỳ cho mỗi lần nhảy.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+  \keymsg{\small EX quyết định nhánh; hai lệnh sai đường bị flush và không commit. Không có delay slot, nên mỗi redirect tốn hai chu kỳ.}
 \end{frame}
 
 % 25 -------------------------------------------------------------------
@@ -626,7 +566,7 @@
     \node[font=\tiny\bfseries,text=accent,anchor=north] at (2.2+3*\cw,-4.6) {nhận kết quả};
   \end{tikzpicture}
   \vskip0.15cm
-  \small Core giữ \sig{req_*} \textbf{không đổi} cho tới cạnh có \sig{req_valid} và \sig{req_ready} cùng bằng 1, hạ request, rồi chờ đúng một xung \sig{rsp_valid}.
+  \keymsg{\small Giữ nguyên request đến khi được nhận, rồi chờ response. \textbf{Một lệnh nhớ chỉ tạo một giao dịch}.}
 \end{frame}
 
 % 26 -------------------------------------------------------------------
@@ -646,12 +586,7 @@
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.47\textwidth}
-      \begin{itemize}
-        \item Lệnh vào và ra khỏi pipeline \textbf{theo đúng thứ tự} chương trình.
-        \item Khi stall, lệnh đang giữ \textbf{không} được retire lần nữa và \textbf{không} phát lại request bộ nhớ.
-        \item Lệnh bị flush hoặc gây \sig{fault} không retire.
-        \item Đây là cơ sở để Phần 4 đếm IPC chính xác.
-      \end{itemize}
+      \small Lệnh retire đúng thứ tự và đúng một lần. Stall không phát lại giao dịch; lệnh bị flush hoặc gây \sig{fault} không retire. Phần 4 dùng tín hiệu này để đếm IPC.
     \end{column}
   \end{columns}
 \end{frame}
@@ -659,27 +594,16 @@
 % 27 -------------------------------------------------------------------
 \begin{frame}{Ví dụ phụ thuộc dữ liệu xuyên pipeline}
   \centering
-  \footnotesize
-  \begin{tabular}{L{3.05cm}*{9}{C{0.72cm}}}
-    & \hd{C1} & \hd{C2} & \hd{C3} & \hd{C4} & \hd{C5} & \hd{C6} & \hd{C7} & \hd{C8} & \hd{C9} \\
-    \sig{lw   $t0, 0($s0)} & \cs{IF} & \cs{ID} & \cs{EX} & \cs{MEM} & \cs{WB} & & & & \\
-    \sig{addu $t1, $t0, $t2} & & \cs{IF} & \cs{ID} & \cst{ID} & \cs{EX} & \cs{MEM} & \cs{WB} & & \\
-    \sig{subu $t3, $t1, $t4} & & & \cs{IF} & \cst{IF} & \cs{ID} & \cs{EX} & \cs{MEM} & \cs{WB} & \\
-    \sig{beq  $t3, $zero, L} & & & & & \cs{IF} & \cs{ID} & \cs{EX} & \cs{MEM} & \cs{WB} \\
-  \end{tabular}
-  \vskip0.3cm
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{1.2cm}L{11.8cm}}
-    \toprule
-    \hd{Chu kỳ} & \hd{Quyết định của hazard unit} \\
-    \midrule
-    C4 & \sig{addu} cần \sig{$t0} của \sig{lw} đang ở EX \textrightarrow\ \textbf{load-use stall} 1 chu kỳ \\
-    C5 & \sig{addu} ở EX: forward \sig{$t0} từ \textbf{MEM/WB} \\
-    C6 & \sig{subu} ở EX: forward \sig{$t1} từ \textbf{EX/MEM} (lệnh ngay trước) \\
-    C7 & \sig{beq} ở EX: so sánh với \sig{$t3} forward từ \textbf{EX/MEM} \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.1cm
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \foreach \x/\n/\t in {0/1/{lw $t0},2.9/2/{addu $t1, $t0},5.8/3/{subu $t3, $t1},8.7/4/{beq $t3}} {
+      \node[blkacc,minimum width=2.7cm,minimum height=0.85cm] (i\n) at (\x,0.8) {\sig{\t}};
+    }
+    \draw[arracc,line width=1.2pt] (i1.south) -- (i2.south) node[midway,below,lab] {1 bubble};
+    \draw[arr,line width=1.2pt] (i2.south) -- (i3.south) node[midway,below,lab] {EX/MEM};
+    \draw[arr,line width=1.2pt] (i3.south) -- (i4.south) node[midway,below,lab] {EX/MEM};
+  \end{tikzpicture}
+  \vskip0.25cm
+  \keymsg{\small Trong chuỗi này, chỉ phụ thuộc load-use cần stall; các kết quả kế tiếp được forward ngay.}
   {\scriptsize\muted{Minh họa giả định bus trả lời ngay; trên hệ thống thật mỗi lệnh nhớ thêm chu kỳ chờ bus.}}
 \end{frame}
 
@@ -690,22 +614,25 @@
 % 28 -------------------------------------------------------------------
 \begin{frame}{Interface với Instruction ROM và Data Bus}
   \centering
-  \small
-  \renewcommand{\arraystretch}{0.95}
-  \rowcolors{2}{white}{panel}
-  \begin{tabular}{L{2.2cm}L{5.8cm}L{4.9cm}}
-    \toprule
-    \hd{Nhóm} & \hd{Cổng của \sig{core}} & \hd{Ý nghĩa} \\
-    \midrule
-    Chung & \sig{clk}, \sig{reset}, \sig{core_id[3:0]} & Clock, reset đồng bộ, mã lõi 0--13 \\
-    Lệnh & ra \sig{imem_addr}; vào \sig{imem_data}, \sig{imem_error} & Đọc tổ hợp từ ROM riêng \\
-    Yêu cầu dữ liệu & ra \sig{req_valid req_write req_ll req_sc}, \sig{req_addr req_wdata req_be} & Giữ ổn định tới khi được nhận \\
-    Phản hồi & vào \sig{req_ready}, \sig{rsp_valid rsp_rdata}, \sig{rsp_sc_success rsp_error} & Nhận yêu cầu; kết quả sau 1 chu kỳ \\
-    Trạng thái & ra \sig{retire_valid retire_pc retire_instr}, \sig{done}, \sig{fault} & Quan sát commit và kết thúc \\
-    \bottomrule
-  \end{tabular}
-  \vskip0.05cm
-  \keymsg{\small Phần 2/4 dùng giao diện \sig{core_bus.md}; timing trong \sig{data_bus.md}.}
+  \begin{columns}[T]
+    \begin{column}{0.3\textwidth}
+      \begin{card}{Instruction ROM}
+        \centering \sig{imem\_addr} ra\\\sig{imem\_data/error} vào
+      \end{card}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \begin{card}{Data bus}
+        \centering Core gửi \sig{req\_*}; bus trả \sig{req\_ready/rsp\_*}
+      \end{card}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \begin{card}{Quan sát}
+        \centering \sig{retire\_valid}\\\sig{retire\_pc}, \sig{retire\_instr}\\\sig{done}, \sig{fault}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.3cm
+  \keymsg{\small Clock, reset đồng bộ và \sig{core\_id} hoàn tất giao diện cố định cho Phần 2--4. Chi tiết timing nằm trong \sig{data\_bus.md}.}
 \end{frame}
 
 % 29 -------------------------------------------------------------------
@@ -713,22 +640,12 @@
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{card}{Core (Phần 1) làm}
-        \begin{itemize}
-          \item Giải mã \sig{ll}, \sig{sc} và bật \sig{req_ll} / \sig{req_sc}.
-          \item Gửi \sig{req_wdata} = giá trị \sig{rt} trước lệnh.
-          \item \sig{ll}: ghi \sig{rsp_rdata} vào \sig{rt}.
-          \item \sig{sc}: ghi \sig{rsp_sc_success} (1 hoặc 0) vào \sig{rt}.
-        \end{itemize}
+        \centering Phát \sig{ll/sc} và dữ liệu ghi;\\\sig{ll} nhận dữ liệu, \sig{sc} nhận \sig{rsp\_sc\_success}.
       \end{card}
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{card}[colframe=signal!50,coltitle=signal]{Bên ngoài (Phần 3, trong \sig{bus_ctrl}) làm}
-        \begin{itemize}
-          \item Lưu reservation cho từng lõi.
-          \item Quyết định \sig{sc} thành công hay thất bại.
-          \item Xóa reservation khi có lõi ghi vào cùng word.
-          \item Bảo đảm kiểm tra và ghi là một sự kiện nguyên tử.
-        \end{itemize}
+        \centering Theo dõi reservation từng lõi;\\kiểm tra và ghi nguyên tử;\\xóa reservation khi word bị ghi.
       \end{card}
     \end{column}
   \end{columns}
@@ -738,70 +655,73 @@
 
 % 30 -------------------------------------------------------------------
 \begin{frame}{CP0 tối thiểu: Count và CoreID}
-  \begin{columns}[c]
-    \begin{column}{0.45\textwidth}
-      \centering
-      \begin{tikzpicture}[x=1cm,y=1cm]
-        \node[blkacc,minimum width=2.4cm,minimum height=2.2cm] (cp0) at (0,0) {\textbf{cp0\_min}};
-        \draw[arr] (cp0.east) ++(0,0.5) -- ++(1.3,0) node[right,lab,align=left] {\sig{$9}: Count};
-        \draw[arr] (cp0.east) ++(0,-0.5) -- ++(1.3,0) node[right,lab,align=left] {\sig{$15}: CoreID};
-        \draw[arr] (-2.6,0.5) -- ([yshift=0.5cm]cp0.west) node[pos=0,left,lab] {\sig{clk}};
-        \draw[arr] (-2.6,-0.5) -- ([yshift=-0.5cm]cp0.west) node[pos=0,left,lab] {\sig{core_id}};
-      \end{tikzpicture}
-      \vskip0.3cm
-      \sig{mfc0 $t9, $15}\ \muted{\small \# đọc mã lõi}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Count — \sig{rd=9}}
+        \centering
+        {\Large\bfseries\color{accent}32-bit\par}
+        \vskip0.1cm
+        Tăng mỗi chu kỳ, kể cả khi stall hoặc sau \sig{done}; reset về 0.
+      \end{card}
     \end{column}
-    \begin{column}{0.52\textwidth}
-      \begin{itemize}\small
-        \item \textbf{Count} (\sig{rd = 9}): về 0 khi reset, tăng mỗi chu kỳ kể cả khi stall, vẫn đếm sau \sig{done}, quay vòng $2^{32}$.
-        \item \textbf{CoreID} (\sig{rd = 15}, quy ước riêng của dự án): hằng số 0--13 từ cổng \sig{core_id}.
-        \item Đọc thanh ghi CP0 khác \textrightarrow\ \sig{fault}. Không có \sig{mtc0}.
-        \item Đủ để chương trình SPMD tự chia việc theo mã lõi.
-      \end{itemize}
+    \begin{column}{0.48\textwidth}
+      \begin{card}{CoreID — \sig{rd=15}}
+        \centering
+        {\Large\bfseries\color{accent}0--13\par}
+        \vskip0.1cm
+        Đọc từ cổng \sig{core\_id}; thanh ghi CP0 khác gây \sig{fault}.
+      \end{card}
     \end{column}
   \end{columns}
+  \vskip0.15cm
+  \keymsg{\small Ví dụ: \sig{mfc0 $t9, $15} đọc mã lõi. Core chỉ hỗ trợ \sig{mfc0}, không có \sig{mtc0}.}
 \end{frame}
 
 % 31 -------------------------------------------------------------------
 \begin{frame}{Syscall, done và fault}
-  \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blk,minimum width=2.4cm,minimum height=1cm,font=\small\bfseries] (run) at (0,0) {Đang chạy};
-    \node[blkacc,minimum width=2.6cm,minimum height=1cm,font=\small\bfseries] (done) at (5.5,1.1) {\sig{done} = 1};
-    \node[blk,draw=bad,fill=badsoft,minimum width=2.6cm,minimum height=1cm,font=\small\bfseries,text=bad] (fault) at (5.5,-1.1) {\sig{fault} = 1};
-    \draw[arracc] (run.east) ++(0,0.2) -- (done.west) node[midway,above,sloped,lab] {\sig{syscall} retire ở WB};
-    \draw[arr,color=bad] (run.east) ++(0,-0.2) -- (fault.west) node[midway,below,sloped,lab,align=center] {lệnh lạ, \sig{imem_error},\\ \sig{rsp_error}};
-    \node[lab,right=0.25cm of done,align=left] {kết thúc bình thường\\lệnh trẻ hơn không commit};
-    \node[lab,right=0.25cm of fault,align=left] {test thất bại\\không tạo side effect};
-  \end{tikzpicture}
-  \vskip0.35cm
-  \begin{itemize}\small
-    \item \sig{syscall} chỉ là \textbf{dấu kết thúc chương trình}, không gọi dịch vụ hệ điều hành; chương trình vẫn đặt \sig{$v0 = 10} để chạy được trên MARS.
-    \item \sig{done} và \sig{fault} đều \textbf{giữ nguyên tới reset} và \textbf{không thay thế nhau}: fault không bao giờ được tính là hoàn thành.
-  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Kết thúc bình thường}
+        \centering
+        \sig{syscall} retire\\
+        $\Downarrow$\\
+        \textbf{\sig{done}}
+      \end{card}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{card}[colframe=bad!50,coltitle=bad]{Lệnh hoặc giao dịch lỗi}
+        \centering
+        Lệnh lạ / lỗi ROM / lỗi bus\\
+        $\Downarrow$\\
+        \textbf{\sig{fault}}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.25cm
+  \keymsg{\small Chương trình đặt \sig{$v0=10} để chạy trên MARS; core dùng \sig{syscall} làm dấu kết thúc, không gọi hệ điều hành. \sig{done}/\sig{fault} giữ nguyên tới reset.}
 \end{frame}
 
 % 32 -------------------------------------------------------------------
 \begin{frame}{Reset và khởi tạo core}
-  \begin{columns}[c]
-    \begin{column}{0.48\textwidth}
-      \centering
-      \begin{tikzpicture}[x=1cm,y=1cm]
-        \node[blksig,minimum width=1.6cm] (rst) at (0,0) {\sig{reset}};
-        \foreach \y/\t in {1.6/{PC \textrightarrow\ \sig{0x00400000}},0.8/{32 thanh ghi \textrightarrow\ 0},0/{valid của pipeline \textrightarrow\ 0},-0.8/{request đang chờ \textrightarrow\ hủy},-1.6/{Count, \sig{done}, \sig{fault} \textrightarrow\ 0}} {
-          \draw[arrsig] (rst.east) -- (1.9,\y);
-          \node[blk,anchor=west,font=\scriptsize,minimum width=3.6cm] at (1.95,\y) {\t};
-        }
-      \end{tikzpicture}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Trạng thái}
+        PC về \sig{0x00400000}; 32 thanh ghi về 0.
+      \end{card}
     \end{column}
-    \begin{column}{0.47\textwidth}
-      \begin{itemize}
-        \item Reset \textbf{đồng bộ, mức cao}, dùng chung cho cả 14 lõi và hệ thống.
-        \item Có hiệu lực tại cạnh lên của clock; ưu tiên hơn mọi cập nhật khác.
-        \item \textbf{Không} xóa RAM dùng chung: testbench nạp RAM trước khi nhả reset.
-      \end{itemize}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Pipeline}
+        Xóa valid; hủy request đang chờ.
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Kết quả}
+        Count, \sig{done} và \sig{fault} về 0.
+      \end{card}
     \end{column}
   \end{columns}
+  \vskip0.25cm
+  \keymsg{Reset đồng bộ, mức cao, có hiệu lực tại cạnh lên clock. RAM dùng chung không bị xóa.}
 \end{frame}
 
 % =====================================================================
@@ -810,109 +730,56 @@
 
 % 33 -------------------------------------------------------------------
 \begin{frame}{Cấu trúc RTL của Phần 1}
-  \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blkacc,minimum width=3.2cm,font=\small\bfseries] (core) at (6,2) {\sig{core.v} \muted{\scriptsize(478 dòng)}};
-    \foreach \x/\t/\n/\d in {0/control\_unit/225/{giải mã 29 lệnh},2.4/alu/27/{phép toán},4.8/regfile/32/{32 \texttimes\ 32 bit},7.2/imm\_gen/21/{mở rộng immediate},9.6/hazard\_unit/52/{forward, load-use},12/cp0\_min/26/{Count, CoreID}} {
-      \node[blk,minimum width=2.1cm,font=\scriptsize] (m) at (\x,0.1) {\textbf{\t}\\\muted{\n\ dòng}\\[1pt]{\tiny \d}};
-      \begin{scope}[on background layer]
-        \draw[arr] (core.south) -- (m.north);
-      \end{scope}
-    }
-    \node[blk,minimum width=2.4cm,font=\scriptsize] (sp) at (3.6,-1.7) {\textbf{syscall\_policy}\\\muted{16 dòng} \textperiodcentered\ {\tiny \sig{done}}};
-    \node[blk,minimum width=2.6cm,font=\scriptsize] (pr) at (8.4,-1.7) {\textbf{pipeline\_registers}\\\muted{25 dòng} \textperiodcentered\ {\tiny IF/ID}};
-    \begin{scope}[on background layer]
-      \draw[arr] (core.south) -- (sp.north);
-      \draw[arr] (core.south) -- (pr.north);
-    \end{scope}
-  \end{tikzpicture}
-  \vskip0.2cm
-  \small \sig{core.v} chứa điều khiển pipeline (stall, flush, chờ bus) và các thanh ghi ID/EX, EX/MEM, MEM/WB; 8 module con mỗi module một nhiệm vụ. Tổng cộng 902 dòng Verilog-2001.
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Điều phối}
+        \centering \sig{core.v}\\
+        Pipeline, stall, flush, chờ bus
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Datapath}
+        \centering \sig{control\_unit}, \sig{alu}\\
+        \sig{regfile}, \sig{imm\_gen}
+      \end{card}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{card}{Trạng thái và hazard}
+        \centering \sig{hazard\_unit}, \sig{cp0\_min}\\
+        \sig{syscall\_policy}\\
+        \sig{pipeline\_registers}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vskip0.25cm
+  \keymsg{Tám module con tách theo trách nhiệm, giúp kiểm thử từng khối trước khi tích hợp core.}
 \end{frame}
 
 % 34 -------------------------------------------------------------------
 \begin{frame}{Kiểm thử và kết quả Phần 1}
-  \begin{columns}[T]
-    \begin{column}{0.6\textwidth}
-      \small
-      \rowcolors{2}{white}{panel}
-      \begin{tabular}{L{2.5cm}L{4.4cm}C{1.1cm}}
-        \toprule
-        \hd{Testbench} & \hd{Nội dung} & \hd{KQ} \\
-        \midrule
-        \sig{tb_alu} & phép toán, biên có dấu/dịch & \yes \\
-        \sig{tb_regfile} & reset, đọc, write-through, \sig{$zero} & \yes \\
-        \sig{tb_imm_gen} & mở rộng dấu/0, \sig{lui} & \yes \\
-        \sig{tb_control_unit} & giải mã lệnh, trường dự trữ & \yes \\
-        \sig{tb_hazard_unit} & ưu tiên forwarding, load-use & \yes \\
-        \sig{tb_core} & ISA, hazard, nhánh, bus, LL/SC, CP0, fault & \yes \\
-        \bottomrule
-      \end{tabular}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \bignum{6 / 6}{testbench PASS}
+      \vskip0.35cm
+      \small Từ các khối con đến core: ISA, hazard, nhánh, bus, LL/SC, CP0 và fault.
     \end{column}
-    \begin{column}{0.37\textwidth}
-      \begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=3pt,left=6pt,right=6pt,top=5pt,bottom=5pt,
-        fontupper=\ttfamily\scriptsize\color{white}]
-        PS> .\textbackslash scripts\textbackslash run\_core\_tests.ps1\\[3pt]
-        \textcolor{accentsoft}{PASS: ALU operations …}\\
-        \textcolor{accentsoft}{PASS: register file …}\\
-        \textcolor{accentsoft}{PASS: immediate …}\\
-        \textcolor{accentsoft}{PASS: … instruction decode}\\
-        \textcolor{accentsoft}{PASS: forwarding priority …}\\
-        \textcolor{accentsoft}{PASS: core ISA, hazards, …}\\[3pt]
-        Tất cả kiểm thử core Phần 1 đều đạt.
-      \end{tcolorbox}
-      \vskip0.15cm
-      \bignum{6 / 6}{testbench PASS \textperiodcentered\ Icarus Verilog 12}
+    \begin{column}{0.48\textwidth}
+      \begin{card}{Kết quả}
+        \centering Tất cả testbench đạt\\[4pt]
+        \textbf{Icarus Verilog 12.0}
+      \end{card}
+      \vskip0.25cm
+      \small Chạy bộ kiểm thử bằng \sig{scripts/run\_core\_tests.ps1}.
     \end{column}
   \end{columns}
 \end{frame}
 
-% 35 -------------------------------------------------------------------
-\begin{frame}{Giới hạn hiện tại và điều chưa nên tuyên bố}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{card}{Đã kiểm tra}
-        \begin{itemize}
-          \item[\yes] Từng khối con bằng unit test
-          \item[\yes] Core đơn nhân: ISA subset, hazard, nhánh, bus, LL/SC, CP0, fault
-          \item[\yes] Chạy trong hệ thống 14 lõi (Phần 4)
-        \end{itemize}
-      \end{card}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{card}[colframe=signal!50,coltitle=signal]{Còn mở}
-        \begin{itemize}
-          \item[\textcolor{signal}{\ding{109}}] Chưa đối chiếu tự động với MARS
-          \item[\textcolor{signal}{\ding{109}}] Chỉ 29 lệnh, không phải toàn bộ MIPS32
-          \item[\textcolor{signal}{\ding{109}}] Không có ngoại lệ, ngắt, \sig{mtc0}
-          \item[\textcolor{signal}{\ding{109}}] Nhánh tốn 2 chu kỳ; chưa có dự đoán nhánh
-        \end{itemize}
-      \end{card}
-    \end{column}
-  \end{columns}
-  \vskip0.2cm
-  \notemsg{Nên nói: \emph{core chạy đúng tập lệnh đã thống nhất và vượt qua bộ test của nhóm}. Không nên nói: \emph{core tương thích MIPS32} hoặc \emph{đã kiểm chứng với MARS}.}
-\end{frame}
 
-% 36 -------------------------------------------------------------------
-\begin{frame}{Bàn giao từ Phần 1 sang Phần 2--4}
-  \centering
-  \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blkacc,minimum width=3cm,minimum height=2.2cm,align=center] (c) at (0,0)
-      {\textbf{core}\\[2pt]{\scriptsize giao diện cố định}\\{\scriptsize \sig{retire} \textperiodcentered\ \sig{done} \textperiodcentered\ \sig{fault}}};
-    \node[blk,text width=3.6cm,minimum height=1cm] (t2) at (6,1.5) {\textbf{Phần 2} \textperiodcentered\ Mạnh\\{\scriptsize ROM, arbiter, bus, RAM}};
-    \node[blk,text width=3.6cm,minimum height=1cm] (t3) at (6,0) {\textbf{Phần 3} \textperiodcentered\ Sáng\\{\scriptsize LL/SC, đồng bộ}};
-    \node[blk,text width=3.6cm,minimum height=1cm] (t4) at (6,-1.5) {\textbf{Phần 4} \textperiodcentered\ Bình\\{\scriptsize 14 lõi, workload, metrics}};
-    \draw[arrsig] (c.east) ++(0,0.5) -- (t2.west) node[midway,above,sloped,lab] {data bus};
-    \draw[arrsig] (c.east) -- (t3.west) node[midway,above,lab] {\sig{req_ll/sc}};
-    \draw[arracc] (c.east) ++(0,-0.5) -- (t4.west) node[midway,below,sloped,lab] {14 instance};
-  \end{tikzpicture}
-  \vskip0.3cm
-  \keymsg{Phần 1 giao một core đã kiểm thử với giao diện ổn định. Tiếp theo, \textbf{Mạnh} trình bày bộ nhớ và trục kết nối mà core gửi yêu cầu tới.}
-\end{frame}
+
 
 % =====================================================================
-\subsection{Phụ lục cho phần hỏi đáp}
+\subsection{Phụ lục}
 % =====================================================================
 
 % P1 -------------------------------------------------------------------
