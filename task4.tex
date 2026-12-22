@@ -282,7 +282,6 @@
         \item Arbiter Round-Robin dò từ con trỏ \sig{ptr}, sau mỗi lần nhận thì \sig{ptr} sang lõi kế tiếp.
         \item Đo được: một lõi đang chờ bị vượt mặt \textbf{tối đa 13 lần}, chờ \textbf{tối đa 26 chu kỳ}.
       \end{itemize}
-      {\scriptsize\muted{Chi tiết arbiter: phần 2 (Mạnh).}}
     \end{column}
   \end{columns}
 \end{frame}
@@ -315,10 +314,11 @@
 \begin{frame}{LL/SC hoạt động trong đường tích hợp}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
-    \node[blkacc,minimum width=2.4cm,minimum height=1.1cm] (c) at (0,0) {Lõi \sig{i}\\{\scriptsize \sig{req_ll / req_sc}}};
-    \node[blksig,minimum width=3.5cm,minimum height=1.5cm,align=center] (b) at (4.2,0)
-      {\sig{bus_ctrl}\\[3pt]{\scriptsize \sig{ll_sc_controller} \textperiodcentered\ \sig{reservation_table14}}};
-    \node[blk,minimum width=2.7cm,minimum height=1.1cm] (r) at (8.4,0) {RAM dùng chung};
+    \node[blkacc,text width=2.7cm,minimum height=1.2cm] (c) at (0,0)
+      {Lõi \sig{i}\\{\scriptsize \sig{req_ll}\\\sig{req_sc}}};
+    \node[blksig,text width=4.2cm,minimum height=1.5cm,align=center] (b) at (4.5,0)
+      {\sig{bus_ctrl}\\[3pt]{\scriptsize \sig{ll_sc_controller}\\\sig{reservation_table14}}};
+    \node[blk,text width=2.7cm,minimum height=1.2cm] (r) at (9,0) {RAM dùng chung};
     \draw[arracc] ([yshift=0.25cm]c.east) -- ([yshift=0.25cm]b.west) node[midway,above,lab,font=\tiny] {yêu cầu};
     \draw[arrsig] ([yshift=-0.25cm]b.west) -- ([yshift=-0.25cm]c.east) node[midway,below,lab,font=\tiny,yshift=-0.7cm] {\sig{rsp_sc_success}};
     \draw[arrsig,<->] (b.east) -- (r.west) node[midway,above,lab,font=\tiny,yshift=0.8cm] {ghi nếu được phép};
@@ -438,7 +438,7 @@
       \begin{card}{Chương trình}
         \centering\large\bfseries Một workload
         \vskip0.15cm\small
-        Nạp cùng ảnh vào 14 ROM.
+        Nạp một workload vào ROM của cả 14 lõi.
       \end{card}
     \end{column}
     \begin{column}{0.31\textwidth}
@@ -457,7 +457,7 @@
     \end{column}
   \end{columns}
   \vskip0.2cm
-  \keymsg{Ảnh chương trình và cấu hình được lưu cùng kết quả để lần chạy có thể tái tạo.}
+  \keymsg{Mã chương trình và cấu hình được lưu kèm kết quả để có thể tái lập lần chạy.}
 \end{frame}
 
 % 21 -------------------------------------------------------------------
@@ -687,7 +687,6 @@
   \end{columns}
   \vskip0.2cm
   \keymsg{Các test được chạy lại bằng Icarus Verilog 12.0 sau khi ghép hệ thống.}
-  {\scriptsize\muted{Bộ kiểm thử mở rộng ở nhánh phát triển chưa thuộc kết quả baseline này.}}
 \end{frame}
 
 % 30 -------------------------------------------------------------------
@@ -761,9 +760,9 @@
           \setlength{\itemsep}{1pt}
           \setlength{\topsep}{1pt}
           \item[\textcolor{signal}{\ding{109}}] Baseline mới có một workload LL/SC
-          \item[\textcolor{signal}{\ding{109}}] Chưa đối chiếu độc lập với MARS
+          \item[\textcolor{signal}{\ding{109}}] Đối chiếu độc lập với MARS
           \item[\textcolor{signal}{\ding{109}}] Bus một giao dịch giới hạn IPC tổng
-          \item[\textcolor{signal}{\ding{109}}] Chưa quét số lõi 1--14 để vẽ speedup
+          \item[\textcolor{signal}{\ding{109}}] Quét số lõi 1--14 để vẽ speedup
         \end{itemize}
       \end{card}
     \end{column}
@@ -829,7 +828,6 @@
     \item \textbf{Công bằng}: số yêu cầu được nhận, số lần bị vượt mặt lớn nhất, thời gian chờ lớn nhất.
   \end{itemize}
   \vskip0.1cm
-  {\scriptsize\muted{Nguồn: \sig{docs/verification/performance_metrics.md}.}}
 \end{frame}
 
 % P4 -------------------------------------------------------------------
@@ -856,5 +854,4 @@
     \bottomrule
   \end{tabular}
   \vskip0.15cm
-  {\scriptsize\muted{Nguồn: \sig{docs/verification/system_results.md}.}}
 \end{frame}

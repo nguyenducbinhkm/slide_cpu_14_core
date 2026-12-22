@@ -378,7 +378,7 @@
     \end{column}
     \begin{column}{0.5\textwidth}
       \small
-      EX quyết định nhánh trên toán hạng đã forwarding; \sig{j/jal} dùng đích trực tiếp, \sig{jr} dùng \sig{rs}. \sig{jal} lưu \sig{PC+4} vào \sig{$31}; redirect sẽ flush hai lệnh trẻ hơn.
+      Ở giai đoạn EX, quyết định rẽ nhánh dựa trên các toán hạng sau forwarding. \texttt{j} và \texttt{jal} lấy địa chỉ đích trực tiếp; \texttt{jr} lấy địa chỉ từ thanh ghi \texttt{\$rs}. Với \texttt{jal}, địa chỉ \texttt{PC + 4} được lưu vào \texttt{\$31}. Khi đổi luồng thực thi, hai lệnh phía sau bị flush.
     \end{column}
   \end{columns}
 \end{frame}
@@ -596,7 +596,7 @@
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
     \foreach \x/\n/\t in {0/1/{lw $t0},2.9/2/{addu $t1, $t0},5.8/3/{subu $t3, $t1},8.7/4/{beq $t3}} {
-      \node[blkacc,minimum width=2.7cm,minimum height=0.85cm] (i\n) at (\x,0.8) {\sig{\t}};
+      \node[blkacc,minimum width=2.7cm,minimum height=0.85cm] (i\n) at (\x,0.8) {\expandafter\sig\expandafter{\t}};
     }
     \draw[arracc,line width=1.2pt] (i1.south) -- (i2.south) node[midway,below,lab] {1 bubble};
     \draw[arr,line width=1.2pt] (i2.south) -- (i3.south) node[midway,below,lab] {EX/MEM};
@@ -632,24 +632,27 @@
     \end{column}
   \end{columns}
   \vskip0.3cm
-  \keymsg{\small Clock, reset đồng bộ và \sig{core\_id} hoàn tất giao diện cố định cho Phần 2--4. Chi tiết timing nằm trong \sig{data\_bus.md}.}
+  \keymsg{\small Clock, reset đồng bộ và \sig{core\_id} hoàn tất giao diện cố định cho Phần 2--4.}
 \end{frame}
 
 % 29 -------------------------------------------------------------------
 \begin{frame}{LL/SC: trách nhiệm của core và của bên ngoài}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{card}{Core (Phần 1) làm}
-        \centering Phát \sig{ll/sc} và dữ liệu ghi;\\\sig{ll} nhận dữ liệu, \sig{sc} nhận \sig{rsp\_sc\_success}.
+      \begin{card}{Core thực hiện}
+        \centering Phát \sig{ll/sc} và dữ liệu ghi;\\
+        \sig{ll} nhận dữ liệu, \sig{sc} nhận \sig{rsp\_sc\_success}.
       \end{card}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{card}[colframe=signal!50,coltitle=signal]{Bên ngoài (Phần 3, trong \sig{bus_ctrl}) làm}
-        \centering Theo dõi reservation từng lõi;\\kiểm tra và ghi nguyên tử;\\xóa reservation khi word bị ghi.
+      \begin{card}[colframe=signal!50,coltitle=signal]{Bus\_ctrl thực hiện}
+        \centering Theo dõi reservation từng lõi;\\
+        kiểm tra và ghi nguyên tử;\\
+        xóa reservation khi word bị ghi.
       \end{card}
     \end{column}
   \end{columns}
-  \vskip0.05cm
+  \vspace{0.2cm}
   \keymsg{Core không biết gì về reservation: nó chỉ \textbf{phát lệnh} và \textbf{dùng kết quả}. Nhờ vậy core giữ nguyên khi Phần 3 thay đổi cách đồng bộ.}
 \end{frame}
 
